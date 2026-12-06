@@ -21,21 +21,18 @@ class RouteDetailScreen extends StatefulWidget {
   State<RouteDetailScreen> createState() => _RouteDetailScreenState();
 }
 
-class _RouteDetailScreenState extends State<RouteDetailScreen>
-    with SingleTickerProviderStateMixin {
+class _RouteDetailScreenState extends State<RouteDetailScreen> with SingleTickerProviderStateMixin {
   static const _imageRestoreThreshold = 0.92;
   static const _imageRestoreDragMultiplier = 4.0;
 
   static const _doubleTapZoomScale = 2.5;
 
   late final AnimationController _imageRevealController;
-  final TransformationController _imageTransformController =
-      TransformationController();
+  final TransformationController _imageTransformController = TransformationController();
   bool _isRevealDragging = false;
   Offset _doubleTapPosition = Offset.zero;
 
-  bool get _isImageZoomed =>
-      _imageTransformController.value.getMaxScaleOnAxis() > 1.01;
+  bool get _isImageZoomed => _imageTransformController.value.getMaxScaleOnAxis() > 1.01;
 
   @override
   void initState() {
@@ -68,8 +65,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
   }
 
   void _updateImageReveal(double delta) {
-    _imageRevealController.value =
-        (_imageRevealController.value + delta).clamp(0.0, 1.0);
+    _imageRevealController.value = (_imageRevealController.value + delta).clamp(0.0, 1.0);
   }
 
   void _hideImage() {
@@ -147,8 +143,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
                   l10n: l10n,
                 ),
               ],
-              if (route.gradeProposals != null &&
-                  route.gradeProposals!.isNotEmpty) ...[
+              if (route.gradeProposals != null && route.gradeProposals!.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 RouteGradeProposalsSection(
                   proposals: route.gradeProposals!,
@@ -189,8 +184,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final sheetTop =
-            (constraints.maxHeight * 0.34).clamp(220.0, 320.0).toDouble();
+        final sheetTop = (constraints.maxHeight * 0.34).clamp(220.0, 320.0).toDouble();
 
         return Stack(
           fit: StackFit.expand,
@@ -203,8 +197,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
               onInteractionUpdate: (details) =>
                   _onImageInteractionUpdate(details, constraints.maxHeight),
               onInteractionEnd: _onImageInteractionEnd,
-              onDoubleTapDown: (details) =>
-                  _doubleTapPosition = details.localPosition,
+              onDoubleTapDown: (details) => _doubleTapPosition = details.localPosition,
               onDoubleTap: _toggleDoubleTapZoom,
             ),
             AnimatedBuilder(
@@ -220,11 +213,9 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
               },
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
-                  if (notification is OverscrollNotification &&
-                      notification.overscroll < 0) {
+                  if (notification is OverscrollNotification && notification.overscroll < 0) {
                     _updateImageReveal(
-                      -notification.overscroll /
-                          notification.metrics.viewportDimension,
+                      -notification.overscroll / notification.metrics.viewportDimension,
                     );
                     return true;
                   }
@@ -373,8 +364,7 @@ class _RouteHero extends StatelessWidget {
           )
         else
           _RouteImagePlaceholder(color: theme.colorScheme.primaryContainer),
-        if (image != null)
-          ColoredBox(color: Colors.black.withValues(alpha: 0.2)),
+        if (image != null) ColoredBox(color: Colors.black.withValues(alpha: 0.2)),
         if (image != null)
           GestureDetector(
             onDoubleTapDown: interactive ? onDoubleTapDown : null,
@@ -386,8 +376,7 @@ class _RouteHero extends StatelessWidget {
               scaleEnabled: interactive,
               panEnabled: interactive && panEnabled,
               onInteractionUpdate: interactive ? onInteractionUpdate : null,
-              onInteractionEnd:
-                  interactive ? (_) => onInteractionEnd() : null,
+              onInteractionEnd: interactive ? (_) => onInteractionEnd() : null,
               child: Image.network(
                 image,
                 fit: BoxFit.contain,
@@ -520,8 +509,7 @@ class _RouteSummaryCard extends StatelessWidget {
                 GradeChip(
                   grade: route.gradeName ?? '-',
                   gradeColorHex: route.gradeColor,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   fontSize: 16,
                 ),
                 const Spacer(),

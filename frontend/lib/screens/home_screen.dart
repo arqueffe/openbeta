@@ -24,15 +24,20 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  final ValueNotifier<Map<int, double>> _wallLaneStrengths =
-      ValueNotifier(const {});
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  final ValueNotifier<Map<int, double>> _wallLaneStrengths = ValueNotifier(const {});
   final Set<String> _preloadedLaneImages = {};
   late final AnimationController _laneImageRevealController;
-  double _fullScreenHorizontalDrag = 0;
   int? _fullScreenLaneTargetId;
   bool _isChangingFullScreenLane = false;
+
+  static const _doubleTapZoomScale = 2.5;
+  final TransformationController _laneImageTransformController = TransformationController();
+  Offset _laneImageGestureTotal = Offset.zero;
+  Axis? _laneImageGestureAxis;
+  Offset _doubleTapPosition = Offset.zero;
+
+  bool get _isLaneImageZoomed => _laneImageTransformController.value.getMaxScaleOnAxis() > 1.01;
 
   @override
   void initState() {
@@ -40,7 +45,11 @@ class _HomeScreenState extends State<HomeScreen>
     _laneImageRevealController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
-    );
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.dismissed) {
+          _resetLaneImageZoom();
+        }
+      });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadInitialData();
     });
@@ -49,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void dispose() {
     _laneImageRevealController.dispose();
+    _laneImageTransformController.dispose();
     _wallLaneStrengths.dispose();
     super.dispose();
   }
@@ -76,8 +86,7 @@ class _HomeScreenState extends State<HomeScreen>
     routeProvider.toggleLaneFilter(laneId);
     _syncLaneUrl(routeProvider.selectedLaneIds);
     final selectedLaneIds = routeProvider.selectedLaneIds;
-    _wallLaneStrengths.value =
-        selectedLaneIds.length == 1 ? {selectedLaneIds.first: 1} : const {};
+    _wallLaneStrengths.value = selectedLaneIds.length == 1 ? {selectedLaneIds.first: 1} : const {};
   }
 
   void _syncLaneUrl(Set<int> selectedLaneIds) {
@@ -101,8 +110,71 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _updateLaneImageReveal(double delta) {
-    _laneImageRevealController.value =
-        (_laneImageRevealController.value + delta).clamp(0.0, 1.0);
+    _laneImageRevealController.value = (_laneImageRevealController.value + delta).clamp(0.0, 1.0);
+  }
+
+  void _resetLaneImageZoom() {
+    _laneImageTransformController.value = Matrix4.identity();
+  }
+
+  void _toggleLaneImageDoubleTapZoom() {
+    if (_isLaneImageZoomed) {
+      _resetLaneImageZoom();
+      return;
+    }
+    const scale = _doubleTapZoomScale;
+    final position = _doubleTapPosition;
+    _laneImageTransformController.value = Matrix4.diagonal3Values(scale, scale, 1)
+      ..setTranslationRaw(-position.dx * (scale - 1), -position.dy * (scale - 1), 0);
+  }
+
+  void _onLaneImageInteractionStart(ScaleStartDetails details) {
+    _laneImageGestureTotal = Offset.zero;
+    _laneImageGestureAxis = null;
+  }
+
+  /// At normal zoom, a one-finger drag on the full-screen image either swipes
+  /// to a neighbouring lane (horizontal) or slides the route list back (vertical).
+  void _onLaneImageInteractionUpdate(ScaleUpdateDetails details, double viewportHeight) {
+    if (_isLaneImageZoomed || details.pointerCount != 1) {
+      _laneImageGestureAxis = null;
+      return;
+    }
+    _laneImageGestureTotal += details.focalPointDelta;
+    _laneImageGestureAxis ??= _laneImageGestureTotal.dx.abs() > _laneImageGestureTotal.dy.abs()
+        ? Axis.horizontal
+        : Axis.vertical;
+    if (_laneImageGestureAxis == Axis.vertical) {
+      _updateLaneImageReveal(details.focalPointDelta.dy / viewportHeight);
+    }
+  }
+
+  void _onLaneImageInteractionEnd(
+    ScaleEndDetails details,
+    double viewportWidth,
+    RouteProvider routeProvider,
+    List<Lane> lanes,
+    int selectedLaneId,
+  ) {
+    final axis = _laneImageGestureAxis;
+    _laneImageGestureAxis = null;
+    if (axis == Axis.vertical) {
+      _laneImageRevealController.animateTo(
+        _laneImageRevealController.value < 0.82 ? 0 : 1,
+        curve: Curves.easeOutCubic,
+      );
+    } else if (axis == Axis.horizontal) {
+      final distance = _laneImageGestureTotal.dx;
+      final velocity = details.velocity.pixelsPerSecond.dx;
+      final threshold = viewportWidth * 0.12;
+      if (distance < -threshold || velocity < -450) {
+        _resetLaneImageZoom();
+        _selectFullScreenLane(routeProvider, lanes, selectedLaneId, 1);
+      } else if (distance > threshold || velocity > 450) {
+        _resetLaneImageZoom();
+        _selectFullScreenLane(routeProvider, lanes, selectedLaneId, -1);
+      }
+    }
   }
 
   void _settleLaneImageReveal() {
@@ -136,8 +208,7 @@ class _HomeScreenState extends State<HomeScreen>
     }
 
     final firstIndex = selectedIndex > 0 ? selectedIndex - 1 : 0;
-    final lastIndex =
-        selectedIndex < lanes.length - 1 ? selectedIndex + 1 : selectedIndex;
+    final lastIndex = selectedIndex < lanes.length - 1 ? selectedIndex + 1 : selectedIndex;
     for (var index = firstIndex; index <= lastIndex; index++) {
       final image = _laneImageFor(routeProvider, lanes[index].id);
       if (image == null || !_preloadedLaneImages.add(image)) {
@@ -208,8 +279,7 @@ class _HomeScreenState extends State<HomeScreen>
     return Scaffold(
       appBar: CustomAppBar(
         title: l10n.appTitle,
-        automaticallyImplyLeading:
-            false, // Remove back button since we're using bottom nav
+        automaticallyImplyLeading: false, // Remove back button since we're using bottom nav
         actions: [
           Builder(builder: (BuildContext context) {
             return IconButton(
@@ -272,13 +342,10 @@ class _HomeScreenState extends State<HomeScreen>
           }
 
           final selectedLaneIds = routeProvider.selectedLaneIds;
-          final singleLaneId =
-              selectedLaneIds.length == 1 ? selectedLaneIds.first : null;
-          final lanes = [...routeProvider.lanes]
-            ..sort((a, b) => a.id.compareTo(b.id));
-          final laneImage = singleLaneId == null
-              ? null
-              : _laneImageFor(routeProvider, singleLaneId);
+          final singleLaneId = selectedLaneIds.length == 1 ? selectedLaneIds.first : null;
+          final lanes = [...routeProvider.lanes]..sort((a, b) => a.id.compareTo(b.id));
+          final laneImage =
+              singleLaneId == null ? null : _laneImageFor(routeProvider, singleLaneId);
           final hasLaneImage = laneImage != null;
           if (singleLaneId != null) {
             _preloadNearbyLaneImages(routeProvider, lanes, singleLaneId);
@@ -288,8 +355,7 @@ class _HomeScreenState extends State<HomeScreen>
             children: [
               InteractiveClimbingWall(
                 selectedLaneId: singleLaneId,
-                laneSelectionStrengthsListenable:
-                    singleLaneId == null ? null : _wallLaneStrengths,
+                laneSelectionStrengthsListenable: singleLaneId == null ? null : _wallLaneStrengths,
                 onLaneSelected: (laneId) => _toggleLane(routeProvider, laneId),
               ),
               _FilterSummaryBar(
@@ -320,8 +386,7 @@ class _HomeScreenState extends State<HomeScreen>
                         lanes: lanes,
                         selectedLaneId: singleLaneId,
                         routeProvider: routeProvider,
-                        onLaneChanged: (laneId) =>
-                            _selectCarouselLane(routeProvider, laneId),
+                        onLaneChanged: (laneId) => _selectCarouselLane(routeProvider, laneId),
                         onProgress: _updateWallLaneStrengths,
                         onImagePull: _updateLaneImageReveal,
                         onImagePullEnd: _settleLaneImageReveal,
@@ -344,8 +409,7 @@ class _HomeScreenState extends State<HomeScreen>
                 (lane) => lane.id == singleLaneId,
               );
               final hasPreviousLane = selectedLaneIndex > 0;
-              final hasNextLane = selectedLaneIndex >= 0 &&
-                  selectedLaneIndex < lanes.length - 1;
+              final hasNextLane = selectedLaneIndex >= 0 && selectedLaneIndex < lanes.length - 1;
               return LayoutBuilder(
                 builder: (context, constraints) {
                   return Stack(
@@ -372,8 +436,7 @@ class _HomeScreenState extends State<HomeScreen>
                                       image: laneImageProvider,
                                       fit: BoxFit.cover,
                                       filterQuality: FilterQuality.low,
-                                      errorBuilder: (_, __, ___) =>
-                                          const SizedBox.shrink(),
+                                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                                     ),
                                   ),
                                 ),
@@ -381,73 +444,62 @@ class _HomeScreenState extends State<HomeScreen>
                               ColoredBox(
                                 color: Colors.black.withValues(alpha: 0.2),
                               ),
-                              Image(
-                                image: laneImageProvider,
-                                fit: BoxFit.contain,
-                                alignment: Alignment.center,
-                                filterQuality: FilterQuality.high,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
+                              ValueListenableBuilder<Matrix4>(
+                                valueListenable: _laneImageTransformController,
+                                builder: (context, _, image) => GestureDetector(
+                                  onDoubleTapDown: progress > 0.001
+                                      ? (details) => _doubleTapPosition = details.localPosition
+                                      : null,
+                                  onDoubleTap:
+                                      progress > 0.001 ? _toggleLaneImageDoubleTapZoom : null,
+                                  child: InteractiveViewer(
+                                    transformationController: _laneImageTransformController,
+                                    minScale: 1,
+                                    maxScale: 6,
+                                    scaleEnabled: progress > 0.001,
+                                    panEnabled: progress > 0.001 && _isLaneImageZoomed,
+                                    onInteractionStart: _onLaneImageInteractionStart,
+                                    onInteractionUpdate: (details) =>
+                                        _onLaneImageInteractionUpdate(
+                                      details,
+                                      constraints.maxHeight,
+                                    ),
+                                    onInteractionEnd: (details) => _onLaneImageInteractionEnd(
+                                      details,
+                                      constraints.maxWidth,
+                                      routeProvider,
+                                      lanes,
+                                      singleLaneId!,
+                                    ),
+                                    child: image!,
+                                  ),
+                                ),
+                                child: Image(
+                                  image: laneImageProvider,
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.center,
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                      ColoredBox(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surface
-                            .withValues(alpha: 0.6 - (progress * 0.53)),
+                      IgnorePointer(
+                        child: ColoredBox(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surface
+                              .withValues(alpha: 0.6 - (progress * 0.53)),
+                        ),
                       ),
                       Transform.translate(
                         offset: Offset(0, constraints.maxHeight * progress),
                         child: child,
                       ),
                       if (progress > 0.001)
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onHorizontalDragStart: (_) {
-                            _fullScreenHorizontalDrag = 0;
-                          },
-                          onHorizontalDragUpdate: (details) {
-                            _fullScreenHorizontalDrag += details.delta.dx;
-                          },
-                          onHorizontalDragEnd: (details) {
-                            final velocity = details.primaryVelocity ?? 0;
-                            final threshold = constraints.maxWidth * 0.12;
-                            if (_fullScreenHorizontalDrag < -threshold ||
-                                velocity < -450) {
-                              _selectFullScreenLane(
-                                routeProvider,
-                                lanes,
-                                singleLaneId!,
-                                1,
-                              );
-                            } else if (_fullScreenHorizontalDrag > threshold ||
-                                velocity > 450) {
-                              _selectFullScreenLane(
-                                routeProvider,
-                                lanes,
-                                singleLaneId!,
-                                -1,
-                              );
-                            }
-                            _fullScreenHorizontalDrag = 0;
-                          },
-                          onHorizontalDragCancel: () {
-                            _fullScreenHorizontalDrag = 0;
-                          },
-                          onVerticalDragUpdate: (details) {
-                            _updateLaneImageReveal(
-                              details.delta.dy / constraints.maxHeight,
-                            );
-                          },
-                          onVerticalDragEnd: (_) {
-                            _laneImageRevealController.animateTo(
-                              _laneImageRevealController.value < 0.82 ? 0 : 1,
-                              curve: Curves.easeOutCubic,
-                            );
-                          },
+                        IgnorePointer(
                           child: Stack(
                             children: [
                               if (progress > 0.7)
@@ -465,8 +517,7 @@ class _HomeScreenState extends State<HomeScreen>
                                           color: Colors.black.withValues(
                                             alpha: 0.58,
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(999),
+                                          borderRadius: BorderRadius.circular(999),
                                           border: Border.all(
                                             color: Colors.white.withValues(
                                               alpha: 0.35,
@@ -743,8 +794,7 @@ class _LaneRouteCarouselState extends State<_LaneRouteCarousel> {
   @override
   void didUpdateWidget(covariant _LaneRouteCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedLaneId == widget.selectedLaneId ||
-        !_pageController.hasClients) {
+    if (oldWidget.selectedLaneId == widget.selectedLaneId || !_pageController.hasClients) {
       return;
     }
 
