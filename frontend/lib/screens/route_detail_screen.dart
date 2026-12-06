@@ -26,11 +26,25 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
   static const _imageRestoreThreshold = 0.92;
   static const _imageRestoreDragMultiplier = 4.0;
 
+  static const _doubleTapZoomScale = 2.5;
+
   late final AnimationController _imageRevealController;
+  final TransformationController _imageTransformController =
+      TransformationController();
+  bool _isRevealDragging = false;
+  Offset _doubleTapPosition = Offset.zero;
+
+  bool get _isImageZoomed =>
+      _imageTransformController.value.getMaxScaleOnAxis() > 1.01;
 
   @override
   void initState() {
     super.initState();
+    _imageTransformController.addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
+    });
     _imageRevealController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 360),
@@ -49,12 +63,58 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
   @override
   void dispose() {
     _imageRevealController.dispose();
+    _imageTransformController.dispose();
     super.dispose();
   }
 
   void _updateImageReveal(double delta) {
     _imageRevealController.value =
         (_imageRevealController.value + delta).clamp(0.0, 1.0);
+  }
+
+  void _hideImage() {
+    _imageTransformController.value = Matrix4.identity();
+    _imageRevealController.animateTo(0, curve: Curves.easeOutCubic);
+  }
+
+  void _onImageInteractionUpdate(
+    ScaleUpdateDetails details,
+    double viewportHeight,
+  ) {
+    if (_isImageZoomed || details.pointerCount != 1) {
+      return;
+    }
+    _isRevealDragging = true;
+    final dy = details.focalPointDelta.dy;
+    final delta = dy < 0 ? dy * _imageRestoreDragMultiplier : dy;
+    _updateImageReveal(delta / viewportHeight);
+  }
+
+  void _onImageInteractionEnd() {
+    if (!_isRevealDragging) {
+      return;
+    }
+    _isRevealDragging = false;
+    if (_imageRevealController.value < _imageRestoreThreshold) {
+      _hideImage();
+    } else {
+      _imageRevealController.animateTo(1, curve: Curves.easeOutCubic);
+    }
+  }
+
+  void _toggleDoubleTapZoom() {
+    if (_isImageZoomed) {
+      _imageTransformController.value = Matrix4.identity();
+      return;
+    }
+    const scale = _doubleTapZoomScale;
+    final position = _doubleTapPosition;
+    _imageTransformController.value = Matrix4.diagonal3Values(scale, scale, 1)
+      ..setTranslationRaw(
+        -position.dx * (scale - 1),
+        -position.dy * (scale - 1),
+        0,
+      );
   }
 
   void _settleImageReveal() {
@@ -135,7 +195,18 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
         return Stack(
           fit: StackFit.expand,
           children: [
-            _RouteHero(route: route),
+            _RouteHero(
+              route: route,
+              transformationController: _imageTransformController,
+              interactive: _imageRevealController.value > 0.001,
+              panEnabled: _isImageZoomed,
+              onInteractionUpdate: (details) =>
+                  _onImageInteractionUpdate(details, constraints.maxHeight),
+              onInteractionEnd: _onImageInteractionEnd,
+              onDoubleTapDown: (details) =>
+                  _doubleTapPosition = details.localPosition,
+              onDoubleTap: _toggleDoubleTapZoom,
+            ),
             AnimatedBuilder(
               animation: _imageRevealController,
               builder: (context, child) {
@@ -193,26 +264,6 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
                 ),
               ),
             ),
-            if (_imageRevealController.value > 0.001)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragUpdate: (details) {
-                  final delta = details.delta.dy < 0
-                      ? details.delta.dy * _imageRestoreDragMultiplier
-                      : details.delta.dy;
-                  _updateImageReveal(
-                    delta / constraints.maxHeight,
-                  );
-                },
-                onVerticalDragEnd: (_) {
-                  _imageRevealController.animateTo(
-                    _imageRevealController.value < _imageRestoreThreshold
-                        ? 0
-                        : 1,
-                    curve: Curves.easeOutCubic,
-                  );
-                },
-              ),
             const Positioned(
               top: 12,
               left: 12,
@@ -225,10 +276,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
                 right: 0,
                 child: Center(
                   child: IconButton(
-                    onPressed: () => _imageRevealController.animateTo(
-                      0,
-                      curve: Curves.easeOutCubic,
-                    ),
+                    onPressed: _hideImage,
                     icon: const Icon(Icons.keyboard_arrow_up),
                     color: Colors.white,
                     style: IconButton.styleFrom(
@@ -278,8 +326,24 @@ class _RouteDetailScreenState extends State<RouteDetailScreen>
 
 class _RouteHero extends StatelessWidget {
   final models.Route route;
+  final TransformationController transformationController;
+  final bool interactive;
+  final bool panEnabled;
+  final ValueChanged<ScaleUpdateDetails> onInteractionUpdate;
+  final VoidCallback onInteractionEnd;
+  final GestureTapDownCallback onDoubleTapDown;
+  final VoidCallback onDoubleTap;
 
-  const _RouteHero({required this.route});
+  const _RouteHero({
+    required this.route,
+    required this.transformationController,
+    required this.interactive,
+    required this.panEnabled,
+    required this.onInteractionUpdate,
+    required this.onInteractionEnd,
+    required this.onDoubleTapDown,
+    required this.onDoubleTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -312,23 +376,39 @@ class _RouteHero extends StatelessWidget {
         if (image != null)
           ColoredBox(color: Colors.black.withValues(alpha: 0.2)),
         if (image != null)
-          Image.network(
-            image,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-            webHtmlElementStrategy: WebHtmlElementStrategy.never,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          GestureDetector(
+            onDoubleTapDown: interactive ? onDoubleTapDown : null,
+            onDoubleTap: interactive ? onDoubleTap : null,
+            child: InteractiveViewer(
+              transformationController: transformationController,
+              minScale: 1,
+              maxScale: 6,
+              scaleEnabled: interactive,
+              panEnabled: interactive && panEnabled,
+              onInteractionUpdate: interactive ? onInteractionUpdate : null,
+              onInteractionEnd:
+                  interactive ? (_) => onInteractionEnd() : null,
+              child: Image.network(
+                image,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                webHtmlElementStrategy: WebHtmlElementStrategy.never,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
           ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0x22000000),
-                Color(0x11000000),
-                Color(0xB8000000),
-              ],
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x22000000),
+                  Color(0x11000000),
+                  Color(0xB8000000),
+                ],
+              ),
             ),
           ),
         ),
