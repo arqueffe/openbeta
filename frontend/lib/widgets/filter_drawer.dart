@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/route_filter_models.dart';
 import '../providers/route_provider.dart';
 import '../generated/l10n/app_localizations.dart';
+import '../themes/seasonal_theme.dart';
 import '../utils/app_semantic_colors.dart';
 
 class FilterDrawer extends StatelessWidget {
@@ -11,6 +12,10 @@ class FilterDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final seasonal = SeasonalTheme.of(context);
+    final palette = seasonal?.paletteFor(theme.brightness);
+    final headerDecor = seasonal?.appBarDecorationBuilder;
 
     return Drawer(
       width: 400,
@@ -22,32 +27,52 @@ class FilterDrawer extends StatelessWidget {
               Container(
                 height: 120,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: palette == null ? theme.colorScheme.primary : null,
+                  gradient: palette == null
+                      ? null
+                      : LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: palette.bannerGradient,
+                        ),
                 ),
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.filter_list,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          size: 32,
-                        ),
-                        const SizedBox(width: 16),
-                        Text(
-                          l10n.filtersAndSorting,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.onPrimary,
-                                fontWeight: FontWeight.bold,
+                child: Stack(
+                  children: [
+                    if (headerDecor != null)
+                      Positioned.fill(child: headerDecor(context)),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.filter_list,
+                              color: palette?.onBanner ??
+                                  theme.colorScheme.onPrimary,
+                              size: 32,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                l10n.filtersAndSorting,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  color: palette?.onBanner ??
+                                      theme.colorScheme.onPrimary,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
+                            ),
+                            if (seasonal != null)
+                              SizedBox(
+                                width: 64,
+                                height: 52,
+                                child: seasonal.artworkBuilder(context),
+                              ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
               // Filter content
@@ -78,11 +103,19 @@ class FilterDrawer extends StatelessWidget {
                     const SizedBox(height: 12),
                     _buildTickedFilter(context, routeProvider, l10n),
                     const SizedBox(height: 16),
+                    _buildThreeStageFilter(
+                      context,
+                      l10n.topRopeRoutes,
+                      routeProvider.topRopeFilter,
+                      routeProvider.setTopRopeFilter,
+                      l10n,
+                    ),
+                    const SizedBox(height: 16),
                     _buildLikedFilter(context, routeProvider, l10n),
                     const SizedBox(height: 16),
-                    _buildWarnedFilter(context, routeProvider, l10n),
-                    const SizedBox(height: 16),
                     _buildProjectFilter(context, routeProvider, l10n),
+                    const SizedBox(height: 16),
+                    _buildWarnedFilter(context, routeProvider, l10n),
                     const SizedBox(height: 32),
 
                     // Clear filters button
@@ -123,6 +156,8 @@ class FilterDrawer extends StatelessWidget {
   Widget _buildSortDropdown(BuildContext context, RouteProvider routeProvider,
       AppLocalizations l10n) {
     return DropdownButtonFormField<SortOption>(
+      key: ValueKey(routeProvider.selectedSort),
+      isExpanded: true,
       decoration: InputDecoration(
         labelText: l10n.sortby,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -132,7 +167,11 @@ class FilterDrawer extends StatelessWidget {
       items: SortOption.values.map((option) {
         return DropdownMenuItem<SortOption>(
           value: option,
-          child: Text(option.getDisplayName(l10n)),
+          child: Text(
+            option.getDisplayName(l10n),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         );
       }).toList(),
       onChanged: (value) {
@@ -247,40 +286,17 @@ class FilterDrawer extends StatelessWidget {
 
   Widget _buildLaneFilter(BuildContext context, RouteProvider routeProvider,
       AppLocalizations l10n) {
-    final semantic = context.semanticColors;
     final availableLanes = routeProvider.lanesWithRoutes;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.lane,
-          style: TextStyle(
-            fontSize: 16,
-            color: semantic.neutralMuted,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilterChip(
-              label: Text(l10n.allLanes),
-              selected: routeProvider.selectedLaneIds.isEmpty,
-              onSelected: (_) => routeProvider.setLaneIdsFilter(<int>{}),
-            ),
-            ...availableLanes.map(
-              (lane) => FilterChip(
-                label: Text(l10n.laneLabel(lane.id)),
-                selected: routeProvider.selectedLaneIds.contains(lane.id),
-                onSelected: (_) => routeProvider.toggleLaneFilter(lane.id),
-              ),
-            ),
-          ],
-        ),
-      ],
+    return _buildCollapsingChecklist<int>(
+      title: l10n.lane,
+      allLabel: l10n.allLanes,
+      options: {
+        for (final lane in availableLanes) lane.id: l10n.laneLabel(lane.id)
+      },
+      selected: routeProvider.selectedLaneIds,
+      onToggle: routeProvider.toggleLaneFilter,
+      onClear: () => routeProvider.setLaneIdsFilter({}),
     );
   }
 
@@ -413,13 +429,16 @@ class FilterDrawer extends StatelessWidget {
                           color: isSelected ? scheme.surface : stateColor,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          state.getDisplayName(l10n),
-                          style: TextStyle(
-                            color: isSelected ? scheme.surface : stateColor,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w500,
-                            fontSize: 14,
+                        Flexible(
+                          child: Text(
+                            state.getDisplayName(l10n),
+                            style: TextStyle(
+                              color: isSelected ? scheme.surface : stateColor,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ],
@@ -436,28 +455,64 @@ class FilterDrawer extends StatelessWidget {
 
   Widget _buildRouteSetterFilter(
       RouteProvider routeProvider, AppLocalizations l10n) {
-    return DropdownButtonFormField<String>(
-      decoration: InputDecoration(
-        labelText: l10n.routeSetter,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        border: const OutlineInputBorder(),
+    return _buildCollapsingChecklist<String>(
+      title: l10n.routeSetter,
+      allLabel: l10n.allRouteSetters,
+      options: {
+        for (final setter in routeProvider.routeSetters) setter: setter
+      },
+      selected: routeProvider.selectedRouteSetters,
+      onToggle: routeProvider.toggleRouteSetterFilter,
+      onClear: () => routeProvider.setRouteSettersFilter({}),
+    );
+  }
+
+  Widget _buildCollapsingChecklist<T>({
+    required String title,
+    required String allLabel,
+    required Map<T, String> options,
+    required Set<T> selected,
+    required ValueChanged<T> onToggle,
+    required VoidCallback onClear,
+  }) {
+    return ExpansionTile(
+      key: PageStorageKey(title),
+      tilePadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Text(
+        selected.isEmpty
+            ? allLabel
+            : selected.map((value) => options[value] ?? '$value').join(', '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
-      initialValue: routeProvider.selectedRouteSetter,
-      items: [
-        DropdownMenuItem<String>(
-          value: null,
-          child: Text(l10n.allRouteSetters),
+      children: [
+        CheckboxListTile(
+          title: Text(allLabel),
+          value: selected.isEmpty,
+          onChanged: (_) => onClear(),
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
         ),
-        ...routeProvider.routeSetters.map(
-          (setter) => DropdownMenuItem<String>(
-            value: setter,
-            child: Text(setter),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 220),
+          child: ListView(
+            key: PageStorageKey('$title-options'),
+            shrinkWrap: true,
+            primary: false,
+            children: [
+              for (final entry in options.entries)
+                CheckboxListTile(
+                  title: Text(entry.value),
+                  value: selected.contains(entry.key),
+                  onChanged: (_) => onToggle(entry.key),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  dense: true,
+                ),
+            ],
           ),
         ),
       ],
-      onChanged: (value) {
-        routeProvider.setRouteSetterFilter(value);
-      },
     );
   }
 }

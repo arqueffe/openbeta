@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../models/route_models.dart';
 import '../screens/route_detail_screen.dart';
+import '../themes/seasonal_theme.dart';
 import '../utils/date_formatting.dart';
 import '../widgets/grade_chip.dart';
 
 class ProjectsList extends StatelessWidget {
   final List<Project> projects;
-  final Map<String, String>? gradeColors;
+  final Map<int, String>? routeColors;
   final VoidCallback? onRouteSelected;
   final String Function(int routeId, String routeName)? resolveRouteName;
 
   const ProjectsList({
     super.key,
     required this.projects,
-    this.gradeColors,
+    this.routeColors,
     this.onRouteSelected,
     this.resolveRouteName,
   });
@@ -33,8 +34,10 @@ class ProjectsList extends StatelessWidget {
             ? (resolveRouteName?.call(project.routeId, rawRouteName) ??
                 rawRouteName)
             : null;
+        final cornerBuilder = SeasonalTheme.of(context)?.cardCornerBuilder;
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () async {
               await Navigator.push(
@@ -49,10 +52,18 @@ class ProjectsList extends StatelessWidget {
               onRouteSelected?.call();
             },
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
+            child: Stack(
+              children: [
+                if (cornerBuilder != null)
+                  Positioned(
+                    right: 4,
+                    bottom: 2,
+                    child: cornerBuilder(context, project.routeId),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
                   // Flag icon
                   Container(
                     padding: const EdgeInsets.all(8),
@@ -95,8 +106,7 @@ class ProjectsList extends StatelessWidget {
                             if (project.routeGrade != null) ...[
                               GradeChip(
                                 grade: project.routeGrade!,
-                                gradeColorHex:
-                                    gradeColors?[project.routeGrade!],
+                                gradeColorHex: routeColors?[project.routeId],
                                 fontSize: 12,
                               ),
                               const SizedBox(width: 8),
@@ -171,6 +181,8 @@ class ProjectsList extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+              ],
             ),
           ),
         );

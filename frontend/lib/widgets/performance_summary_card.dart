@@ -1,422 +1,196 @@
 import 'package:flutter/material.dart';
+
 import '../generated/l10n/app_localizations.dart';
 import '../models/profile_models.dart';
 import '../models/route_models.dart';
+import '../themes/seasonal_theme.dart';
+import '../utils/grade_sorting.dart';
+import 'send_badge.dart';
 
 class PerformanceSummaryCard extends StatelessWidget {
-  final ProfileStats? stats;
   final List<UserTick> filteredTicks;
   final List<Project> filteredProjects;
-  final ProfileTimeFilter timeFilter;
-  final String? filteredHardestGrade;
+  final List<Map<String, dynamic>> gradeDefinitions;
 
   const PerformanceSummaryCard({
     super.key,
-    required this.stats,
     required this.filteredTicks,
     required this.filteredProjects,
-    required this.timeFilter,
-    required this.filteredHardestGrade,
+    this.gradeDefinitions = const [],
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-
-    if (stats == null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: Text(l10n.noPerformanceData),
-          ),
-        ),
-      );
-    }
-
-    final filteredLeadFlashes =
-        filteredTicks.where((tick) => tick.isLeadFlash).length;
-    final filteredLeadAttemptedRoutes = filteredTicks
+    final leadAttempts = filteredTicks
         .where((tick) => tick.leadAttempts > 0 || tick.leadSend)
         .length;
-    final filteredTopRopeSends =
-        filteredTicks.where((tick) => tick.topRopeSend).length;
-    final filteredLeadSends =
-        filteredTicks.where((tick) => tick.leadSend).length;
+    final flashes = filteredTicks.where((tick) => tick.isLeadFlash).length;
 
-    // Average attempts are computed from ticks where the style was actually sent.
-    final filteredTopRopeAttempts = filteredTicks
-        .where((tick) => tick.topRopeSend)
-        .fold<int>(0, (sum, tick) => sum + tick.topRopeAttempts);
-    final filteredLeadAttempts = filteredTicks
-        .where((tick) => tick.leadSend)
-        .fold<int>(0, (sum, tick) => sum + tick.leadAttempts);
-    final filteredTopRopeAverageAttempts = filteredTopRopeSends > 0
-        ? filteredTopRopeAttempts / filteredTopRopeSends
-        : 0.0;
-    final filteredLeadAverageAttempts =
-        filteredLeadSends > 0 ? filteredLeadAttempts / filteredLeadSends : 0.0;
-
-    final screenWidth = MediaQuery.of(context).size.width;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.analytics,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.performanceSummary,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const Spacer(),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _getTimeFilterDisplayName(timeFilter, l10n),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Statistics Grid
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 3,
-              childAspectRatio: screenWidth < 600
-                  ? 1
-                  : ((screenWidth > 1000)
-                      ? 4.0
-                      : 2.2), // Handle card more responsively
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              children: [
-                _buildStatCard(
-                  context,
-                  l10n.topRope,
-                  '$filteredTopRopeSends',
-                  Icons.arrow_upward,
-                  Colors.blue,
-                ),
-                _buildStatCard(
-                  context,
-                  l10n.lead,
-                  '$filteredLeadSends',
-                  Icons.trending_up,
-                  Colors.green,
-                ),
-                _buildStatCard(
-                  context,
-                  l10n.projectsTab,
-                  '${filteredProjects.length}',
-                  Icons.flag,
-                  Colors.blue,
-                ),
-                _buildStatCard(
-                  context,
-                  l10n.hardestGrade,
-                  filteredHardestGrade ?? stats!.hardestGrade ?? 'N/A',
-                  Icons.emoji_events,
-                  Colors.purple,
-                ),
-                _buildStatCard(
-                  context,
-                  l10n.trAverageAttempts,
-                  filteredTopRopeAverageAttempts.toStringAsFixed(1),
-                  Icons.arrow_upward,
-                  Colors.blue,
-                  infoDescription: l10n.trAverageAttemptsInfoDescription,
-                ),
-                _buildStatCard(
-                  context,
-                  l10n.leadAverageAttempts,
-                  filteredLeadAverageAttempts.toStringAsFixed(1),
-                  Icons.trending_up,
-                  Colors.green,
-                  infoDescription: l10n.leadAverageAttemptsInfoDescription,
-                ),
-                _buildSendTypeCard(
-                  context,
-                  l10n.leadFlash,
-                  filteredLeadFlashes,
-                  filteredLeadAttemptedRoutes,
-                  Icons.trending_up,
-                  Colors.green,
-                  infoDescription: l10n.flashRateInfoDescription,
-                ),
-              ],
-            ),
-            if (timeFilter == ProfileTimeFilter.all) ...[
-              const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 8),
-
-              // All-time stats
-              Text(
-                l10n.allTimeStats,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 12),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildInfoRow(
-                      context,
-                      l10n.totalLikesGiven,
-                      '${stats!.totalLikes}',
-                      Icons.favorite,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInfoRow(
-                      context,
-                      l10n.commentsPosted,
-                      '${stats!.totalComments}',
-                      Icons.comment,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatCard(
-    BuildContext context,
-    String title,
-    String value,
-    IconData icon,
-    Color color, {
-    String? infoDescription,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (infoDescription != null)
-                Tooltip(
-                  message: AppLocalizations.of(context).profileDataInfoTooltip,
-                  child: InkWell(
-                    onTap: () => _showInfoDialog(
-                      context,
-                      title,
-                      infoDescription,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(
-    BuildContext context,
-    String title,
-    String value,
-    IconData icon,
-  ) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, size: 16, color: Colors.grey.shade600),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade600,
-            ),
-          ),
+        Text(l10n.performanceSummary,
+            style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth < 600
+                ? constraints.maxWidth
+                : (constraints.maxWidth - 16) / 2;
+            return Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                SizedBox(
+                  width: width,
+                  child: _styleCard(context, lead: true),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _styleCard(context, lead: false),
+                ),
+              ],
+            );
+          },
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-          ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Tooltip(
+              message: l10n.flashRateInfoDescription,
+              triggerMode: TooltipTriggerMode.tap,
+              child: Chip(
+                avatar: const Icon(Icons.bolt, size: 18),
+                label: Text(
+                  '${l10n.leadFlash}: $flashes / $leadAttempts'
+                  ' (${leadAttempts == 0 ? '-' : '${(100 * flashes / leadAttempts).toStringAsFixed(0)}%'})',
+                ),
+              ),
+            ),
+            Chip(
+              avatar: const Icon(Icons.flag_outlined, size: 18),
+              label: Text('${l10n.projectsTab}: ${filteredProjects.length}'),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildSendTypeCard(
-    BuildContext context,
-    String title,
-    int numerator,
-    int denominator,
-    IconData icon,
-    Color color, {
-    String? infoDescription,
-  }) {
-    final ratio = denominator > 0 ? (numerator / denominator) : null;
+  Widget _styleCard(BuildContext context, {required bool lead}) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final sends = filteredTicks
+        .where((tick) => lead ? tick.leadSend : tick.topRopeSend)
+        .toList();
+    final attempts = sends.fold<int>(
+      0,
+      (sum, tick) => sum + (lead ? tick.leadAttempts : tick.topRopeAttempts),
+    );
+    final grades = sends.map((tick) => tick.routeGrade).toList()
+      ..sort((a, b) => gradeOrderValue(a, gradeDefinitions: gradeDefinitions)
+          .compareTo(gradeOrderValue(b, gradeDefinitions: gradeDefinitions)));
+    final seasonal = SeasonalTheme.of(context);
+    final palette = seasonal?.paletteFor(theme.brightness);
+    final cornerBuilder = seasonal?.cardCornerBuilder;
+    final color = lead ? Colors.green : Colors.blue;
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      color: palette?.cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: palette?.cardBorder ?? theme.colorScheme.outlineVariant,
+          width: palette != null ? 1.3 : 1.0,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: color, size: 16),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(lead ? SendBadge.leadIcon : SendBadge.topRopeIcon,
+                    color: color),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(lead ? l10n.lead : l10n.topRope,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold)),
                 ),
-              ),
-              if (infoDescription != null)
-                Tooltip(
-                  message: AppLocalizations.of(context).profileDataInfoTooltip,
-                  child: InkWell(
-                    onTap: () => _showInfoDialog(
-                      context,
-                      title,
-                      infoDescription,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: Icon(
-                        Icons.info_outline,
-                        size: 14,
-                        color: color,
-                      ),
-                    ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${sends.length}',
+                          style: theme.textTheme.headlineLarge
+                              ?.copyWith(fontWeight: FontWeight.bold)),
+                      Text(l10n.successfulRoutes,
+                          style: theme.textTheme.bodyMedium),
+                    ],
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '$numerator / $denominator',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
+                // Beside the total, so it can never cover the metrics.
+                if (cornerBuilder != null) cornerBuilder(context, lead ? 1 : 0),
+              ],
             ),
-          ),
-          Text(
-            ratio == null ? '-' : ratio.toStringAsFixed(2),
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey.shade600,
+            const SizedBox(height: 12),
+            const Divider(),
+            const SizedBox(height: 8),
+            _metric(
+                context, l10n.hardestGrade, grades.isEmpty ? '-' : grades.last),
+            const SizedBox(height: 12),
+            _metric(
+              context,
+              l10n.averageAttempts,
+              sends.isEmpty
+                  ? '-'
+                  : (attempts / sends.length).toStringAsFixed(1),
+              description: lead
+                  ? l10n.leadAverageAttemptsInfoDescription
+                  : l10n.trAverageAttemptsInfoDescription,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  String _getTimeFilterDisplayName(
-      ProfileTimeFilter filter, AppLocalizations l10n) {
-    switch (filter) {
-      case ProfileTimeFilter.all:
-        return l10n.filterAll;
-      case ProfileTimeFilter.lastWeek:
-        return l10n.filterThisWeek;
-      case ProfileTimeFilter.lastMonth:
-        return l10n.filterThisMonth;
-      case ProfileTimeFilter.last3Months:
-        return l10n.filterLast3Months;
-      case ProfileTimeFilter.lastYear:
-        return l10n.filterThisYear;
-    }
-  }
-
-  void _showInfoDialog(BuildContext context, String title, String description) {
-    final l10n = AppLocalizations.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(title),
-          content: Text(description),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l10n.ok),
-            ),
-          ],
-        );
-      },
+  Widget _metric(BuildContext context, String label, String value,
+      {String? description}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+        if (description != null) ...[
+          const SizedBox(width: 4),
+          Tooltip(
+            message: description,
+            triggerMode: TooltipTriggerMode.tap,
+            child: const Icon(Icons.info_outline, size: 18),
+          ),
+        ],
+        const SizedBox(width: 12),
+        Text(value,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold)),
+      ],
     );
   }
 }

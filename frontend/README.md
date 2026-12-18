@@ -25,7 +25,10 @@ The application follows **Clean Architecture** principles with the **Provider pa
 
 ### Route Management
 - **Interactive 3D Climbing Wall**: Visual route representation using `flutter_3d_controller`
-- **Advanced Filtering**: Multi-criteria filtering (grade, setter, wall section, color)
+- **Advanced Filtering**: Grade ranges, multiple setters and lanes in collapsed checklists, wall sections; independent lead/top-rope success filters (all, only, exclude), likes and projects, with reported routes last in the filter drawer
+- **Lane Sorting**: Sort by numeric lane number in either direction, then grade within each lane
+- **Route Presentation**: Original selection-only wall numbers; hold-colored grade chips; consistent lead (zigzag arrow) and top-rope (arrow with a top bar) symbols across routes, profiles and dialogs
+- **Route Details**: Heart and comment icon-count actions directly below the route name, with separate climbing log and feedback sections; the like toggle updates its count after successful requests
 - **Lane Links**: Open the web app with a lane selected by adding `?lane={laneId}` to its URL, for example `https://example.com/app/?lane=12`
 - **Route Interactions**: Likes, comments, ticks, projects, grade proposals
 - **Real-time Updates**: Cached API with intelligent refresh strategies
@@ -33,7 +36,7 @@ The application follows **Clean Architecture** principles with the **Provider pa
 ### User Management & Authentication
 - **WordPress Integration**: Cookie-based authentication via JavaScript interop
 - **Role-Based Access**: Admin, route setter, and member permissions
-- **User Profiles**: Personal statistics, climbing progress, achievements
+- **User Profiles**: Responsive lead/top-rope performance cards and expandable grade details; combine a time period with all openings or only the current opening. The current opening uses the unfiltered active route IDs from `/routes` (`active = 1`), excluding hidden routes from statistics and profile lists without discarding historical logs.
 - **Multi-language Support**: English and French localization
 
 ### Performance Features
@@ -64,6 +67,13 @@ flutter run
 ```
 
 ### Platform-Specific Setup
+
+Run `flutter test` for the default unit suite. The frontend feedback widget
+regressions import the web authentication layer and run in a browser:
+
+```bash
+CHROME_EXECUTABLE=/usr/bin/chromium flutter test --platform chrome test/widgets
+```
 
 #### Web Development
 ```bash

@@ -9,12 +9,14 @@ List<Route> applyRouteFilters({
   required int? selectedMinGradeIndex,
   required int? selectedMaxGradeIndex,
   required List<String> availableGrades,
-  required String? selectedRouteSetter,
+  required Set<String> selectedRouteSetters,
   required FilterState tickedFilter,
+  required FilterState topRopeFilter,
   required FilterState likedFilter,
   required FilterState warnedFilter,
   required FilterState projectFilter,
   required Set<int> userTickedRouteIds,
+  required Set<int> userTopRopeRouteIds,
   required Set<int> userLikedRouteIds,
   required Set<int> userProjectRouteIds,
 }) {
@@ -54,9 +56,9 @@ List<Route> applyRouteFilters({
         .toList();
   }
 
-  if (selectedRouteSetter != null) {
+  if (selectedRouteSetters.isNotEmpty) {
     filteredRoutes = filteredRoutes
-        .where((route) => route.routeSetter == selectedRouteSetter)
+        .where((route) => selectedRouteSetters.contains(route.routeSetter))
         .toList();
   }
 
@@ -64,6 +66,12 @@ List<Route> applyRouteFilters({
     routes: filteredRoutes,
     routeIds: userTickedRouteIds,
     filterState: tickedFilter,
+  );
+
+  filteredRoutes = _applyUserRouteIdFilter(
+    routes: filteredRoutes,
+    routeIds: userTopRopeRouteIds,
+    filterState: topRopeFilter,
   );
 
   filteredRoutes = _applyUserRouteIdFilter(

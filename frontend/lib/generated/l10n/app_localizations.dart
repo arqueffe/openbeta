@@ -104,6 +104,30 @@ abstract class AppLocalizations {
   /// **'Climbing Routes'**
   String get appTitle;
 
+  /// No description provided for @halloweenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Boo-tiful climbs ahead!'**
+  String get halloweenTitle;
+
+  /// No description provided for @halloweenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Friendly ghosts, pumpkin smiles and little victories.'**
+  String get halloweenSubtitle;
+
+  /// No description provided for @winterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow way you\'re resting now!'**
+  String get winterTitle;
+
+  /// No description provided for @winterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frosty holds, warm cocoa and crisp little sends.'**
+  String get winterSubtitle;
+
   /// No description provided for @navRoutes.
   ///
   /// In en, this message translates to:
@@ -599,49 +623,49 @@ abstract class AppLocalizations {
   /// No description provided for @weeklyUpdateAnnouncementLaneDiscs.
   ///
   /// In en, this message translates to:
-  /// **'We will soon print the lane discs. Please give unnamed routes a name as soon as possible so they can be included.'**
+  /// **'Your feedback is shaping the app! This update makes it easier to find routes and track your sends.'**
   String get weeklyUpdateAnnouncementLaneDiscs;
 
   /// No description provided for @weeklyUpdateFeatureItemLaneBrowsing.
   ///
   /// In en, this message translates to:
-  /// **'The wall now opens lane-first: select a lane, then swipe between neighboring lanes and their routes.'**
+  /// **'Sort routes by lane number and select multiple lanes or setters in collapsible checklists.'**
   String get weeklyUpdateFeatureItemLaneBrowsing;
 
   /// No description provided for @weeklyUpdateFeatureItemLanePhotos.
   ///
   /// In en, this message translates to:
-  /// **'Pull down to open a lane photo full screen, then swipe to browse adjacent lane photos.'**
+  /// **'See hold colors directly on route grades. Lead and top-rope sends have separate filters and consistent symbols throughout the app.'**
   String get weeklyUpdateFeatureItemLanePhotos;
 
   /// No description provided for @weeklyUpdateFeatureItemRouteDetails.
   ///
   /// In en, this message translates to:
-  /// **'Route details have been redesigned with clearer information and easier access to sends, projects, likes, and comments.'**
+  /// **'Below each route name, heart and comment buttons display their counts and let you like the route or leave a message. Attempts and sends remain in a separate section.'**
   String get weeklyUpdateFeatureItemRouteDetails;
 
   /// No description provided for @weeklyUpdateFeatureItemPasswordReset.
   ///
   /// In en, this message translates to:
-  /// **'You can now reset a forgotten password directly from the login screen.'**
+  /// **'In your profile, choose “Current opening” to exclude hidden routes from statistics and lists. Access your history with “All openings” and see lead and top-rope performance in a clearer layout.'**
   String get weeklyUpdateFeatureItemPasswordReset;
 
   /// No description provided for @weeklyUpdateFixesItemLanePerformance.
   ///
   /// In en, this message translates to:
-  /// **'Lane changes and wall interactions are now faster and smoother.'**
+  /// **'Grades stay readable on both light and dark hold colors, and filters fit small screens better.'**
   String get weeklyUpdateFixesItemLanePerformance;
 
   /// No description provided for @weeklyUpdateFixesItemRouteRestoration.
   ///
   /// In en, this message translates to:
-  /// **'Returning from a route or lane photo now restores your place more reliably.'**
+  /// **'Your hardest performance grade now reflects a route you sent, not one you only attempted.'**
   String get weeklyUpdateFixesItemRouteRestoration;
 
   /// No description provided for @weeklyUpdateFooterNote.
   ///
   /// In en, this message translates to:
-  /// **'Thanks for climbing with us!'**
+  /// **'Thanks for your feedback, and happy climbing!'**
   String get weeklyUpdateFooterNote;
 
   /// No description provided for @account.
@@ -1937,8 +1961,74 @@ abstract class AppLocalizations {
   /// No description provided for @tickedRoutes.
   ///
   /// In en, this message translates to:
-  /// **'Ticked Routes'**
+  /// **'Routes sent on lead'**
   String get tickedRoutes;
+
+  /// No description provided for @topRopeRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes sent on top rope'**
+  String get topRopeRoutes;
+
+  /// No description provided for @currentOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Current opening'**
+  String get currentOpening;
+
+  /// No description provided for @allOpenings.
+  ///
+  /// In en, this message translates to:
+  /// **'All openings'**
+  String get allOpenings;
+
+  /// No description provided for @routeScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes'**
+  String get routeScope;
+
+  /// No description provided for @timeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get timeFilter;
+
+  /// No description provided for @community.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get community;
+
+  /// No description provided for @currentOpeningDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Only routes currently visible in the gym. Hidden routes are excluded.'**
+  String get currentOpeningDescription;
+
+  /// No description provided for @successfulRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Successful routes'**
+  String get successfulRoutes;
+
+  /// No description provided for @leadAttemptedRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes attempted on lead'**
+  String get leadAttemptedRoutes;
+
+  /// No description provided for @laneAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Lane number (ascending)'**
+  String get laneAscending;
+
+  /// No description provided for @laneDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Lane number (descending)'**
+  String get laneDescending;
 
   /// No description provided for @likedRoutes.
   ///
@@ -2021,13 +2111,13 @@ abstract class AppLocalizations {
   /// No description provided for @mostTicks.
   ///
   /// In en, this message translates to:
-  /// **'Most Ticks'**
+  /// **'Most Sends'**
   String get mostTicks;
 
   /// No description provided for @leastTicks.
   ///
   /// In en, this message translates to:
-  /// **'Least Ticks'**
+  /// **'Least Sends'**
   String get leastTicks;
 
   /// No description provided for @filterStateAll.

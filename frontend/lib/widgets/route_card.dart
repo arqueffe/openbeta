@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../models/route_models.dart' as models;
+import '../themes/seasonal_theme.dart';
 import '../utils/color_utils.dart';
 import 'grade_chip.dart';
+import 'send_badge.dart';
 
 class RouteCard extends StatelessWidget {
   final models.Route route;
@@ -19,18 +21,28 @@ class RouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final seasonal = SeasonalTheme.of(context);
+    final palette = seasonal?.paletteFor(theme.brightness);
+    final cornerDecoration = seasonal?.cardCornerBuilder;
     final holdColor = ColorUtils.parseHexColor(route.colorHex ?? '#9E9E9E');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shadowColor: holdColor.withValues(alpha: 0.2),
+      elevation: seasonal == null ? 2 : 3,
+      color: palette?.cardColor,
+      shadowColor: palette != null
+          ? palette.secondary.withValues(alpha: 0.25)
+          : holdColor.withValues(alpha: 0.2),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: holdColor.withValues(alpha: 0.35),
-          width: 1,
+          color: palette != null
+              ? Color.lerp(holdColor, palette.cardBorder, 0.55)!
+                  .withValues(alpha: 0.65)
+              : holdColor.withValues(alpha: 0.35),
+          width: palette != null ? 1.3 : 1,
         ),
       ),
       child: InkWell(
@@ -38,6 +50,27 @@ class RouteCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Stack(
           children: [
+            if (palette != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          palette.cardColor,
+                          Color.lerp(
+                            palette.cardColor,
+                            palette.secondaryContainer,
+                            0.28,
+                          )!,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (hasLeadSent)
               Positioned.fill(
                 child: IgnorePointer(
@@ -74,6 +107,12 @@ class RouteCard extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+            if (cornerDecoration != null)
+              Positioned(
+                right: 4,
+                bottom: 2,
+                child: cornerDecoration(context, route.id),
               ),
             Positioned(
               left: 0,
@@ -121,53 +160,7 @@ class RouteCard extends StatelessWidget {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   _RouteCardGradeChip(route: route),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .outlineVariant,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Prises:',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelMedium
-                                              ?.copyWith(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          width: 12,
-                                          height: 12,
-                                          decoration: BoxDecoration(
-                                            color: holdColor,
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: Colors.white,
-                                              width: 1,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  if (hasLeadSent) const SendBadge(),
                                 ],
                               ),
                             ],
@@ -239,41 +232,68 @@ class RouteCard extends StatelessWidget {
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        l10n.setBy(route.routeSetter),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          l10n.setBy(route.routeSetter),
+                          style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 4,
                     children: [
-                      Icon(
-                        Icons.location_on,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.location_on,
+                            size: 16,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              route.wallSection,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        route.wallSection,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Icon(
-                        Icons.format_list_numbered,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        l10n.laneNumber(route.lane),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.format_list_numbered,
+                            size: 16,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              l10n.laneNumber(route.lane),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -291,14 +311,6 @@ class RouteCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (hasLeadSent)
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: _LeadSentChip(
-                  tooltip: l10n.leadSent,
-                ),
-              ),
           ],
         ),
       ),
@@ -315,74 +327,7 @@ class _RouteCardGradeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GradeChip(
       grade: route.gradeName ?? '-',
-      gradeColorHex: route.gradeColor,
-    );
-  }
-}
-
-class _LeadSentChip extends StatelessWidget {
-  final String tooltip;
-
-  const _LeadSentChip({
-    required this.tooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        label: tooltip,
-        child: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF00A86B), Color(0xFF2ECC71)],
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.78),
-              width: 1.2,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x3300A86B),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.35),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const Center(
-                child: Icon(
-                  Icons.verified_rounded,
-                  size: 18,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      gradeColorHex: route.colorHex,
     );
   }
 }

@@ -2,19 +2,21 @@ import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../models/profile_models.dart';
 import '../screens/route_detail_screen.dart';
+import '../themes/seasonal_theme.dart';
 import '../utils/date_formatting.dart';
 import '../widgets/grade_chip.dart';
+import 'send_badge.dart';
 
 class TicksList extends StatelessWidget {
   final List<UserTick> ticks;
-  final Map<String, String>? gradeColors;
+  final Map<int, String>? routeColors;
   final VoidCallback? onRouteSelected;
   final String Function(int routeId, String routeName)? resolveRouteName;
 
   const TicksList({
     super.key,
     required this.ticks,
-    this.gradeColors,
+    this.routeColors,
     this.onRouteSelected,
     this.resolveRouteName,
   });
@@ -31,8 +33,10 @@ class TicksList extends StatelessWidget {
         final displayRouteName =
             resolveRouteName?.call(tick.routeId, tick.routeName) ??
                 tick.routeName;
+        final cornerBuilder = SeasonalTheme.of(context)?.cardCornerBuilder;
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () async {
               await Navigator.push(
@@ -47,133 +51,58 @@ class TicksList extends StatelessWidget {
               onRouteSelected?.call();
             },
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            child: Stack(
+              children: [
+                if (cornerBuilder != null)
+                  Positioned(
+                    right: 4,
+                    bottom: 2,
+                    child: cornerBuilder(context, tick.routeId),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    displayRouteName,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                        child: Text(
+                          displayRouteName,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                GradeChip(
-                                  grade: tick.routeGrade,
-                                  gradeColorHex: gradeColors?[tick.routeGrade],
-                                  fontSize: 12,
-                                ),
-                                const SizedBox(width: 12),
-                                Icon(
-                                  Icons.location_on,
-                                  size: 16,
-                                  color: Colors.grey.shade600,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  tick.wallSection,
-                                  style: TextStyle(
-                                    color: Colors.grey.shade600,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          // Send type indicators
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (tick.topRopeSend) ...[
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.shade100,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.arrow_upward,
-                                          size: 12, color: Colors.blue),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        l10n.topRopeShort,
-                                        style: const TextStyle(
-                                          color: Colors.blue,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                              ],
-                              if (tick.leadSend) ...[
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.shade100,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.trending_up,
-                                          size: 12, color: Colors.green),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        '${l10n.leadShort}${tick.isLeadFlash ? ' ⚡' : ''}',
-                                        style: const TextStyle(
-                                          color: Colors.green,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            formatRelativeDate(tick.createdAt, l10n),
-                            style: TextStyle(
-                              color: Colors.grey.shade500,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      Text(
+                        formatRelativeDate(tick.createdAt, l10n),
+                        style: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontSize: 12,
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      GradeChip(
+                        grade: tick.routeGrade,
+                        gradeColorHex: routeColors?[tick.routeId],
+                        fontSize: 12,
+                      ),
+                      Text(
+                        tick.wallSection,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (tick.topRopeSend) const SendBadge(lead: false),
+                      if (tick.leadSend) SendBadge(flash: tick.isLeadFlash),
                     ],
                   ),
                   if (tick.notes.isNotEmpty) ...[
@@ -185,6 +114,8 @@ class TicksList extends StatelessWidget {
                   ],
                 ],
               ),
+            ),
+              ],
             ),
           ),
         );

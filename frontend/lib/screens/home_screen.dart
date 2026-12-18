@@ -9,6 +9,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/route_card.dart';
 import '../widgets/filter_drawer.dart';
 import '../widgets/interactive_climbing_wall.dart';
+import '../themes/seasonal_theme.dart';
 import '../widgets/custom_app_bar.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../utils/lane_url.dart';
@@ -846,6 +847,7 @@ class _LaneRouteCarouselState extends State<_LaneRouteCarousel> {
           widget.lanes[index].id,
         );
         return _LaneRoutePage(
+          laneId: widget.lanes[index].id,
           routes: routes,
           routeProvider: widget.routeProvider,
           onImagePull: widget.onImagePull,
@@ -857,12 +859,14 @@ class _LaneRouteCarouselState extends State<_LaneRouteCarousel> {
 }
 
 class _LaneRoutePage extends StatelessWidget {
+  final int laneId;
   final List<models.Route> routes;
   final RouteProvider routeProvider;
   final ValueChanged<double> onImagePull;
   final VoidCallback onImagePullEnd;
 
   const _LaneRoutePage({
+    required this.laneId,
     required this.routes,
     required this.routeProvider,
     required this.onImagePull,
@@ -891,6 +895,7 @@ class _LaneRoutePage extends StatelessWidget {
         return false;
       },
       child: _RouteResultsList(
+        laneId: laneId,
         routes: routes,
         routeProvider: routeProvider,
         enableRefresh: false,
@@ -929,12 +934,14 @@ class _RouteResultCard extends StatelessWidget {
 }
 
 class _RouteResultsList extends StatelessWidget {
+  final int? laneId;
   final List<models.Route> routes;
   final RouteProvider routeProvider;
   final bool enableRefresh;
   final ScrollPhysics? physics;
 
   const _RouteResultsList({
+    this.laneId,
     required this.routes,
     required this.routeProvider,
     this.enableRefresh = true,
@@ -944,11 +951,20 @@ class _RouteResultsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final seasonal = SeasonalTheme.of(context);
     if (routes.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            if (seasonal != null) ...[
+              SizedBox(
+                width: 96,
+                height: 76,
+                child: seasonal.artworkBuilder(context),
+              ),
+              const SizedBox(height: 12),
+            ],
             const Icon(Icons.terrain, size: 64, color: Colors.grey),
             const SizedBox(height: 16),
             Text(
@@ -966,7 +982,7 @@ class _RouteResultsList extends StatelessWidget {
     }
 
     final list = ListView.builder(
-      key: PageStorageKey('lane-routes-${routes.first.lane}'),
+      key: PageStorageKey('lane-routes-${laneId ?? 'all'}'),
       padding: const EdgeInsets.all(16),
       physics: physics,
       itemCount: routes.length,

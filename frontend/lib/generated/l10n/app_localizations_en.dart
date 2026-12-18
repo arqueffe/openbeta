@@ -12,6 +12,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Climbing Routes';
 
   @override
+  String get halloweenTitle => 'Boo-tiful climbs ahead!';
+
+  @override
+  String get halloweenSubtitle =>
+      'Friendly ghosts, pumpkin smiles and little victories.';
+
+  @override
+  String get winterTitle => 'Snow way you\'re resting now!';
+
+  @override
+  String get winterSubtitle =>
+      'Frosty holds, warm cocoa and crisp little sends.';
+
+  @override
   String get navRoutes => 'Routes';
 
   @override
@@ -265,34 +279,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyUpdateAnnouncementLaneDiscs =>
-      'We will soon print the lane discs. Please give unnamed routes a name as soon as possible so they can be included.';
+      'Your feedback is shaping the app! This update makes it easier to find routes and track your sends.';
 
   @override
   String get weeklyUpdateFeatureItemLaneBrowsing =>
-      'The wall now opens lane-first: select a lane, then swipe between neighboring lanes and their routes.';
+      'Sort routes by lane number and select multiple lanes or setters in collapsible checklists.';
 
   @override
   String get weeklyUpdateFeatureItemLanePhotos =>
-      'Pull down to open a lane photo full screen, then swipe to browse adjacent lane photos.';
+      'See hold colors directly on route grades. Lead and top-rope sends have separate filters and consistent symbols throughout the app.';
 
   @override
   String get weeklyUpdateFeatureItemRouteDetails =>
-      'Route details have been redesigned with clearer information and easier access to sends, projects, likes, and comments.';
+      'Below each route name, heart and comment buttons display their counts and let you like the route or leave a message. Attempts and sends remain in a separate section.';
 
   @override
   String get weeklyUpdateFeatureItemPasswordReset =>
-      'You can now reset a forgotten password directly from the login screen.';
+      'In your profile, choose “Current opening” to exclude hidden routes from statistics and lists. Access your history with “All openings” and see lead and top-rope performance in a clearer layout.';
 
   @override
   String get weeklyUpdateFixesItemLanePerformance =>
-      'Lane changes and wall interactions are now faster and smoother.';
+      'Grades stay readable on both light and dark hold colors, and filters fit small screens better.';
 
   @override
   String get weeklyUpdateFixesItemRouteRestoration =>
-      'Returning from a route or lane photo now restores your place more reliably.';
+      'Your hardest performance grade now reflects a route you sent, not one you only attempted.';
 
   @override
-  String get weeklyUpdateFooterNote => 'Thanks for climbing with us!';
+  String get weeklyUpdateFooterNote =>
+      'Thanks for your feedback, and happy climbing!';
 
   @override
   String get account => 'Account';
@@ -971,7 +986,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allRouteSetters => 'All Route Setters';
 
   @override
-  String get tickedRoutes => 'Ticked Routes';
+  String get tickedRoutes => 'Routes sent on lead';
+
+  @override
+  String get topRopeRoutes => 'Routes sent on top rope';
+
+  @override
+  String get currentOpening => 'Current opening';
+
+  @override
+  String get allOpenings => 'All openings';
+
+  @override
+  String get routeScope => 'Routes';
+
+  @override
+  String get timeFilter => 'Period';
+
+  @override
+  String get community => 'Community';
+
+  @override
+  String get currentOpeningDescription =>
+      'Only routes currently visible in the gym. Hidden routes are excluded.';
+
+  @override
+  String get successfulRoutes => 'Successful routes';
+
+  @override
+  String get leadAttemptedRoutes => 'Routes attempted on lead';
+
+  @override
+  String get laneAscending => 'Lane number (ascending)';
+
+  @override
+  String get laneDescending => 'Lane number (descending)';
 
   @override
   String get likedRoutes => 'Liked Routes';
@@ -1013,10 +1062,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leastComments => 'Least Comments';
 
   @override
-  String get mostTicks => 'Most Ticks';
+  String get mostTicks => 'Most Sends';
 
   @override
-  String get leastTicks => 'Least Ticks';
+  String get leastTicks => 'Least Sends';
 
   @override
   String get filterStateAll => 'All';

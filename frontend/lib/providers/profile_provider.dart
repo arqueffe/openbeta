@@ -14,8 +14,11 @@ class ProfileProvider extends ChangeNotifier {
   ProfileProvider({
     required AuthProvider authProvider,
     RouteProvider? routeProvider,
+    CachedApiService? apiService,
   }) : _routeProvider = routeProvider {
-    _apiService = CachedApiService(authProvider: authProvider);
+    _apiService = apiService ?? CachedApiService(authProvider: authProvider);
+    _activeRouteIds = routeProvider?.activeRouteIds ?? {};
+    _routeProvider?.addListener(_onRoutesChanged);
   }
 
   List<UserTick> _userTicks = [];
@@ -25,6 +28,8 @@ class ProfileProvider extends ChangeNotifier {
   ProfileStats? _profileStats;
   int _totalComments = 0;
   ProfileTimeFilter _timeFilter = ProfileTimeFilter.all;
+  bool _currentOpeningOnly = false;
+  Set<int> _activeRouteIds = {};
   Future<void>? _ongoingLoad;
   DateTime? _lastLoadedAt;
 
@@ -54,6 +59,25 @@ class ProfileProvider extends ChangeNotifier {
   bool get isLoading => loadingNotifier.value;
   String? get error => errorNotifier.value;
   ProfileTimeFilter get timeFilter => timeFilterNotifier.value;
+  bool get currentOpeningOnly => _currentOpeningOnly;
+
+  Future<void> setCurrentOpeningOnly(bool value) async {
+    if (_currentOpeningOnly == value) return;
+    _currentOpeningOnly = value;
+    _clearFilterCaches();
+    notifyListeners();
+    if (value && _routeProvider?.hasLoadedRoutes != true) {
+      await loadProfile(forceRefresh: true);
+    }
+  }
+
+  void _onRoutesChanged() {
+    final routeIds = _routeProvider?.activeRouteIds ?? <int>{};
+    if (setEquals(routeIds, _activeRouteIds)) return;
+    _activeRouteIds = routeIds;
+    _clearFilterCaches();
+    notifyListeners();
+  }
 
   // Filtered getters based on time filter
   List<UserTick> get filteredTicks {
@@ -139,6 +163,20 @@ class ProfileProvider extends ChangeNotifier {
         _loadUserStats(forceRefresh: forceRefresh),
       ]);
 
+      if (_currentOpeningOnly) {
+        final routes = _routeProvider;
+        if (routes == null) {
+          throw StateError('Current-opening routes are unavailable.');
+        }
+        if (!routes.hasLoadedRoutes || forceRefresh) {
+          await routes.loadRoutes(forceRefresh: forceRefresh);
+        }
+        if (routes.error != null) {
+          throw StateError(
+              'Failed to load current-opening routes: ${routes.error}');
+        }
+        _activeRouteIds = routes.activeRouteIds;
+      }
       _calculateGradeStats();
       _lastLoadedAt = DateTime.now();
     } catch (e) {
@@ -305,6 +343,7 @@ class ProfileProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _routeProvider?.removeListener(_onRoutesChanged);
     timeFilterNotifier.dispose();
     loadingNotifier.dispose();
     errorNotifier.dispose();
@@ -352,23 +391,18 @@ class ProfileProvider extends ChangeNotifier {
     }
 
     final startDate = _timeFilter.startDate;
-    final ticks = startDate == null
-        ? _userTicks
-        : _userTicks
-            .where((tick) => tick.createdAt.isAfter(startDate))
-            .toList();
-
-    final likes = startDate == null
-        ? _userLikes
-        : _userLikes
-            .where((like) => like.createdAt.isAfter(startDate))
-            .toList();
-
-    final projects = startDate == null
-        ? _userProjects
-        : _userProjects
-            .where((project) => project.createdAt.isAfter(startDate))
-            .toList();
+    bool matches(int routeId, DateTime createdAt) =>
+        (!_currentOpeningOnly || _activeRouteIds.contains(routeId)) &&
+        (startDate == null || createdAt.isAfter(startDate));
+    final ticks = _userTicks
+        .where((tick) => matches(tick.routeId, tick.createdAt))
+        .toList();
+    final likes = _userLikes
+        .where((like) => matches(like.routeId, like.createdAt))
+        .toList();
+    final projects = _userProjects
+        .where((project) => matches(project.routeId, project.createdAt))
+        .toList();
 
     final leadSends = ticks.where((tick) => tick.leadSend).toList();
     final inProgressRoutes = ticks
@@ -393,6 +427,7 @@ class ProfileProvider extends ChangeNotifier {
     bool hasHardestGrade = false;
     double? hardestOrder;
     for (final tick in ticks) {
+      if (!tick.leadSend && !tick.topRopeSend) continue;
       final order = _gradeOrder(tick.routeGrade);
       if (hardestOrder == null || order > hardestOrder) {
         hardestOrder = order;

@@ -11,12 +11,14 @@ import '../models/profile_models.dart';
 import '../widgets/grade_statistics_chart.dart';
 import '../widgets/performance_summary_card.dart';
 import '../widgets/ticks_list.dart';
+import '../widgets/send_badge.dart';
 import '../widgets/likes_list.dart';
 import '../widgets/projects_list.dart';
 import '../widgets/language_selector.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/empty_state_display.dart';
 import '../widgets/weekly_update_dialog.dart';
+import '../themes/seasonal_theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -154,35 +156,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Scaffold(
       appBar: CustomAppBar(
         title: l10n.profileTitle,
-        actions: [
-          // Time filter dropdown
-          ValueListenableBuilder<ProfileTimeFilter>(
-            valueListenable: context.read<ProfileProvider>().timeFilterNotifier,
-            builder: (context, timeFilter, child) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: DropdownButton<ProfileTimeFilter>(
-                  value: timeFilter,
-                  underline: Container(),
-                  items: ProfileTimeFilter.values.map((filter) {
-                    return DropdownMenuItem(
-                      value: filter,
-                      child: Text(
-                        _getTimeFilterDisplayName(filter, l10n),
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (filter) {
-                    if (filter != null) {
-                      context.read<ProfileProvider>().setTimeFilter(filter);
-                    }
-                  },
-                ),
-              );
-            },
-          ),
-        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: [
@@ -203,6 +176,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       ),
       body: Column(
         children: [
+          AnimatedBuilder(
+            animation: _tabController,
+            builder: (context, child) => _tabController.index == 2
+                ? const SizedBox.shrink()
+                : const ProfileFilters(),
+          ),
           // Loading and error state handling
           ValueListenableBuilder<bool>(
             valueListenable: context.read<ProfileProvider>().loadingNotifier,
@@ -288,6 +267,93 @@ class _ProfileScreenState extends State<ProfileScreen>
       ),
     );
   }
+}
+
+class ProfileFilters extends StatelessWidget {
+  const ProfileFilters({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Consumer<ProfileProvider>(
+      builder: (context, profile, child) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth < 500
+                    ? constraints.maxWidth
+                    : (constraints.maxWidth - 12) / 2;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: DropdownButtonFormField<bool>(
+                        key: ValueKey(profile.currentOpeningOnly),
+                        initialValue: profile.currentOpeningOnly,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.routeScope,
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                              value: false, child: Text(l10n.allOpenings)),
+                          DropdownMenuItem(
+                              value: true, child: Text(l10n.currentOpening)),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            profile.setCurrentOpeningOnly(value);
+                          }
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: ValueListenableBuilder<ProfileTimeFilter>(
+                        valueListenable: profile.timeFilterNotifier,
+                        builder: (context, filter, child) =>
+                            DropdownButtonFormField<ProfileTimeFilter>(
+                          key: ValueKey(filter),
+                          initialValue: filter,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l10n.timeFilter,
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          items: ProfileTimeFilter.values
+                              .map(
+                                (value) => DropdownMenuItem(
+                                    value: value,
+                                    child: Text(_getTimeFilterDisplayName(
+                                        value, l10n))),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) profile.setTimeFilter(value);
+                          },
+                        ),
+                      ),
+                    ),
+                    if (profile.currentOpeningOnly)
+                      Text(l10n.currentOpeningDescription,
+                          style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   String _getTimeFilterDisplayName(
       ProfileTimeFilter filter, AppLocalizations l10n) {
@@ -326,50 +392,68 @@ class _PerformanceTabState extends State<PerformanceTab>
     return Consumer<ProfileProvider>(
       builder: (context, profileProvider, child) {
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Performance Summary - uses ValueListenableBuilder internally for time filter
-              ValueListenableBuilder<ProfileTimeFilter>(
-                valueListenable: profileProvider.timeFilterNotifier,
-                builder: (context, timeFilter, child) {
-                  return PerformanceSummaryCard(
-                    stats: profileProvider.profileStats,
-                    filteredTicks: profileProvider.filteredTicks,
-                    filteredProjects: profileProvider.filteredProjects,
-                    timeFilter: timeFilter,
-                    filteredHardestGrade: profileProvider.filteredHardestGrade,
-                  );
-                },
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ValueListenableBuilder<ProfileTimeFilter>(
+                    valueListenable: profileProvider.timeFilterNotifier,
+                    builder: (context, timeFilter, child) {
+                      return PerformanceSummaryCard(
+                        filteredTicks: profileProvider.filteredTicks,
+                        filteredProjects: profileProvider.filteredProjects,
+                        gradeDefinitions:
+                            context.watch<RouteProvider>().gradeDefinitions,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  ValueListenableBuilder<ProfileTimeFilter>(
+                    valueListenable: profileProvider.timeFilterNotifier,
+                    builder: (context, timeFilter, child) {
+                      final seasonal = SeasonalTheme.of(context);
+                      final cornerBuilder = seasonal?.cardCornerBuilder;
+                      return Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
+                          children: [
+                            if (cornerBuilder != null)
+                              Positioned(
+                                top: 4,
+                                right: 6,
+                                child: cornerBuilder(context, 3),
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.gradeBreakdown,
+                                    style:
+                                        Theme.of(context).textTheme.titleLarge,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  GradeStatisticsChart(
+                                    gradeStats:
+                                        profileProvider.filteredGradeStats,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-
-              // Grade Statistics Chart - also filtered
-              ValueListenableBuilder<ProfileTimeFilter>(
-                valueListenable: profileProvider.timeFilterNotifier,
-                builder: (context, timeFilter, child) {
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.gradeBreakdown,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 16),
-                          GradeStatisticsChart(
-                            gradeStats: profileProvider.filteredGradeStats,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -446,7 +530,7 @@ class _RoutesTabState extends State<RoutesTab>
                 child: _buildSegmentButton(
                   context: context,
                   index: 0,
-                  icon: Icons.trending_up,
+                  icon: SendBadge.leadIcon,
                   label: l10n.ticksTab,
                   isSelected: _selectedIndex == 0,
                 ),
@@ -577,7 +661,7 @@ class _RoutesTabState extends State<RoutesTab>
 
             if (leadSends.isEmpty) {
               return EmptyStateDisplay(
-                icon: Icons.trending_up_outlined,
+                icon: SendBadge.leadIcon,
                 title: l10n.noTicksFound,
                 description: l10n.noTicksDescription,
               );
@@ -591,7 +675,7 @@ class _RoutesTabState extends State<RoutesTab>
                   // Stats summary card
                   _buildStatsCard(
                     title: '${leadSends.length} ${l10n.ticksTab}',
-                    icon: Icons.trending_up,
+                    icon: SendBadge.leadIcon,
                     color: Colors.green,
                   ),
                   const SizedBox(height: 16),
@@ -599,7 +683,8 @@ class _RoutesTabState extends State<RoutesTab>
                   Expanded(
                     child: TicksList(
                       ticks: leadSends,
-                      gradeColors: context.read<RouteProvider>().gradeColors,
+                      routeColors:
+                          context.watch<RouteProvider>().routeHoldColors,
                       resolveRouteName: (routeId, routeName) =>
                           _resolveRouteName(
                         context.read<RouteProvider>(),
@@ -651,7 +736,8 @@ class _RoutesTabState extends State<RoutesTab>
                   Expanded(
                     child: TicksList(
                       ticks: inProgressRoutes,
-                      gradeColors: context.read<RouteProvider>().gradeColors,
+                      routeColors:
+                          context.watch<RouteProvider>().routeHoldColors,
                       resolveRouteName: (routeId, routeName) =>
                           _resolveRouteName(
                         context.read<RouteProvider>(),
@@ -703,7 +789,8 @@ class _RoutesTabState extends State<RoutesTab>
                   Expanded(
                     child: LikesList(
                       likes: likes,
-                      gradeColors: context.read<RouteProvider>().gradeColors,
+                      routeColors:
+                          context.watch<RouteProvider>().routeHoldColors,
                       resolveRouteName: (routeId, routeName) =>
                           _resolveRouteName(
                         context.read<RouteProvider>(),
@@ -755,7 +842,8 @@ class _RoutesTabState extends State<RoutesTab>
                   Expanded(
                     child: ProjectsList(
                       projects: projects,
-                      gradeColors: context.read<RouteProvider>().gradeColors,
+                      routeColors:
+                          context.watch<RouteProvider>().routeHoldColors,
                       resolveRouteName: (routeId, routeName) =>
                           _resolveRouteName(
                         context.read<RouteProvider>(),

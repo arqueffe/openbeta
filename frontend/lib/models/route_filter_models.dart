@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
 
 enum SortOption {
+  laneAsc,
+  laneDesc,
   newest,
   oldest,
   nameAZ,
@@ -20,6 +22,10 @@ enum SortOption {
 extension SortOptionExtension on SortOption {
   String getDisplayName(AppLocalizations l10n) {
     switch (this) {
+      case SortOption.laneAsc:
+        return l10n.laneAscending;
+      case SortOption.laneDesc:
+        return l10n.laneDescending;
       case SortOption.newest:
         return l10n.newestFirst;
       case SortOption.oldest:
@@ -50,6 +56,10 @@ extension SortOptionExtension on SortOption {
   @Deprecated('Use getDisplayName(l10n) instead')
   String get displayName {
     switch (this) {
+      case SortOption.laneAsc:
+        return 'Lane number (ascending)';
+      case SortOption.laneDesc:
+        return 'Lane number (descending)';
       case SortOption.newest:
         return 'Newest First';
       case SortOption.oldest:

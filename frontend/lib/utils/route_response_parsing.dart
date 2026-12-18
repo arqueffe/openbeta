@@ -42,6 +42,14 @@ Set<int> extractRouteIds(List<dynamic> items) {
 }
 
 Set<int> extractLeadSentTickRouteIds(List<dynamic> items) {
+  return _extractSentTickRouteIds(items, 'lead_send');
+}
+
+Set<int> extractTopRopeSentTickRouteIds(List<dynamic> items) {
+  return _extractSentTickRouteIds(items, 'top_rope_send');
+}
+
+Set<int> _extractSentTickRouteIds(List<dynamic> items, String sendField) {
   final routeIds = <int>{};
 
   for (final item in items) {
@@ -49,8 +57,7 @@ Set<int> extractLeadSentTickRouteIds(List<dynamic> items) {
       continue;
     }
 
-    final bool leadSend = parseDynamicBool(item['lead_send']);
-    if (!leadSend) {
+    if (!parseDynamicBool(item[sendField])) {
       continue;
     }
 

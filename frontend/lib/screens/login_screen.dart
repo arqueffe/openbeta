@@ -202,7 +202,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // Logo
                 Image.asset(
-                  'assets/logo/logo_black.png',
+                  Theme.of(context).brightness == Brightness.dark
+                      ? 'assets/logo/logo_white.png'
+                      : 'assets/logo/logo_black.png',
                   height: 120,
                 ),
                 const SizedBox(height: 48),
@@ -219,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   l10n.signInToContinue,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Colors.grey[600],
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                   textAlign: TextAlign.center,
                 ),
@@ -318,7 +320,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(
                       l10n.dontHaveAccount,
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                     TextButton(
                       onPressed: _isLoading

@@ -57,6 +57,12 @@ class Crux {
         // The class responsible for the REST API
         require_once CRUX_CLIMBING_GYM_PLUGIN_DIR . 'includes/class-crux-api.php';
 
+        require_once CRUX_CLIMBING_GYM_PLUGIN_DIR . 'includes/class-crux-app-appearance.php';
+        Crux_App_Appearance::register();
+
+        require_once CRUX_CLIMBING_GYM_PLUGIN_DIR . 'includes/class-crux-arcade.php';
+        Crux_Arcade::register();
+
         // Model classes
         require_once CRUX_CLIMBING_GYM_PLUGIN_DIR . 'includes/models/class-crux-route.php';
         require_once CRUX_CLIMBING_GYM_PLUGIN_DIR . 'includes/models/class-crux-user.php';

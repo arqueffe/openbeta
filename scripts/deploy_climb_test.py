@@ -11,8 +11,16 @@ import xml.etree.ElementTree as element_tree
 
 SFTP_HOST = 'ftp.cluster027.hosting.ovh.net'
 SFTP_REMOTE_DIRECTORY = '/home/cruxclubxi/cruxclub.fr/climb_test'
+PUBLIC_HTTP_STAGING_URL = 'http://cruxclub.fr/climb_test/'
 PUBLIC_STAGING_URL = 'https://cruxclub.fr/climb_test/'
 REQUIRED_BASE_HREF = '<base href="/climb_test/">'
+STAGING_HTACCESS = """<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{REQUEST_URI} climb_test
+  RewriteRule ^(.*)$ https://cruxclub.fr/climb_test/$1 [R,L]
+</IfModule>
+"""
 
 
 def run(command: list[str], *, cwd: Path | None = None) -> None:
@@ -107,6 +115,24 @@ def main() -> int:
           remote_url,
       ])
 
+    with tempfile.NamedTemporaryFile(
+        mode='w',
+        prefix='topo-htaccess-',
+        delete=False,
+    ) as htaccess_file:
+      htaccess_file.write(STAGING_HTACCESS)
+      htaccess_path = Path(htaccess_file.name)
+    try:
+      run([
+          *curl_base,
+          '--ftp-create-dirs',
+          '--upload-file',
+          str(htaccess_path),
+          f'sftp://{SFTP_HOST}:22{SFTP_REMOTE_DIRECTORY}/.htaccess',
+      ])
+    finally:
+      htaccess_path.unlink(missing_ok=True)
+
     deployed_index = subprocess.run(
         [*curl_base, f'sftp://{SFTP_HOST}:22{SFTP_REMOTE_DIRECTORY}/index.html'],
         check=True,
@@ -118,6 +144,24 @@ def main() -> int:
 
   if REQUIRED_BASE_HREF not in deployed_index:
     raise RuntimeError('The deployed index.html does not contain the staging base path.')
+
+  http_headers = subprocess.run(
+      [
+          'curl',
+          '--fail',
+          '--silent',
+          '--show-error',
+          '--head',
+          '--max-time',
+          '30',
+          PUBLIC_HTTP_STAGING_URL,
+      ],
+      check=True,
+      capture_output=True,
+      text=True,
+  ).stdout
+  if f'location: {PUBLIC_STAGING_URL}' not in http_headers.lower():
+    raise RuntimeError('The HTTP staging endpoint does not redirect to HTTPS.')
 
   public_index = subprocess.run(
       [

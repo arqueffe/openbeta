@@ -14,6 +14,9 @@ import 'providers/role_provider.dart';
 import 'services/weekly_announcement_service.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/api_arcade_leaderboard_service.dart';
+import 'services/arcade_leaderboard_service.dart';
+import 'themes/seasonal_theme.dart';
 import 'widgets/weekly_update_dialog.dart';
 import 'utils/lane_deep_link.dart';
 
@@ -77,6 +80,10 @@ class ClimbingGymApp extends StatelessWidget {
         ChangeNotifierProvider(create: (context) => LocaleProvider()),
         ChangeNotifierProvider(create: (context) => ThemeProvider()),
         ChangeNotifierProvider(create: (context) => AuthProvider()),
+        Provider<ArcadeLeaderboardService>(
+          create: (context) =>
+              ApiArcadeLeaderboardService(context.read<AuthProvider>()),
+        ),
         ChangeNotifierProxyProvider<AuthProvider, RouteProvider>(
           create: (context) => RouteProvider(
             authProvider: context.read<AuthProvider>(),
@@ -118,6 +125,9 @@ class ClimbingGymApp extends StatelessWidget {
               GlobalCupertinoLocalizations.delegate,
             ],
             supportedLocales: LocaleProvider.supportedLocales,
+            builder: (context, appChild) => SeasonalStage(
+              child: appChild ?? const SizedBox.shrink(),
+            ),
             home: const AuthWrapper(),
           );
         },

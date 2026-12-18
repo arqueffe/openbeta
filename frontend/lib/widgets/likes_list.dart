@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../models/profile_models.dart';
 import '../screens/route_detail_screen.dart';
+import '../themes/seasonal_theme.dart';
 import '../utils/date_formatting.dart';
 import '../widgets/grade_chip.dart';
 
 class LikesList extends StatelessWidget {
   final List<UserLike> likes;
-  final Map<String, String>? gradeColors;
+  final Map<int, String>? routeColors;
   final VoidCallback? onRouteSelected;
   final String Function(int routeId, String routeName)? resolveRouteName;
 
   const LikesList({
     super.key,
     required this.likes,
-    this.gradeColors,
+    this.routeColors,
     this.onRouteSelected,
     this.resolveRouteName,
   });
@@ -31,8 +32,10 @@ class LikesList extends StatelessWidget {
         final displayRouteName =
             resolveRouteName?.call(like.routeId, like.routeName) ??
                 like.routeName;
+        final cornerBuilder = SeasonalTheme.of(context)?.cardCornerBuilder;
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () async {
               await Navigator.push(
@@ -47,10 +50,18 @@ class LikesList extends StatelessWidget {
               onRouteSelected?.call();
             },
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
+            child: Stack(
+              children: [
+                if (cornerBuilder != null)
+                  Positioned(
+                    right: 4,
+                    bottom: 2,
+                    child: cornerBuilder(context, like.routeId),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
                   // Heart icon
                   Container(
                     padding: const EdgeInsets.all(8),
@@ -83,7 +94,7 @@ class LikesList extends StatelessWidget {
                           children: [
                             GradeChip(
                               grade: like.routeGrade,
-                              gradeColorHex: gradeColors?[like.routeGrade],
+                              gradeColorHex: routeColors?[like.routeId],
                               fontSize: 12,
                             ),
                             const SizedBox(width: 12),
@@ -124,6 +135,8 @@ class LikesList extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+              ],
             ),
           ),
         );

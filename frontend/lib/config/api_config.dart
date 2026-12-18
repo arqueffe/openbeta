@@ -16,4 +16,10 @@ class ApiConfig {
 
   /// Get the full WordPress API URL (useful for role service, etc.)
   static String get fullWordPressUrl => wordPressApiUrl;
+
+  static String appearanceEnvironmentForUri(Uri uri) =>
+      uri.pathSegments.contains('climb_test') ? 'test' : 'production';
+
+  static String get appearanceEnvironment =>
+      kIsWeb ? appearanceEnvironmentForUri(Uri.base) : 'production';
 }

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'send_badge.dart';
 import 'package:provider/provider.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../models/profile_models.dart';
 import '../models/route_models.dart' as models;
 import '../providers/route_provider.dart';
-import '../providers/auth_provider.dart';
 import '../utils/app_semantic_colors.dart';
 import '../widgets/route_interaction_dialogs.dart';
 import '../widgets/route_interaction_feedback.dart';
+import 'route_social_actions.dart';
 
 class RouteInteractions extends StatefulWidget {
   final models.Route route;
@@ -24,7 +25,6 @@ class RouteInteractions extends StatefulWidget {
 }
 
 class _RouteInteractionsState extends State<RouteInteractions> {
-  bool _isLiked = false;
   bool _isTicked = false;
   bool _isProject = false;
   UserTick? _tickData;
@@ -32,25 +32,8 @@ class _RouteInteractionsState extends State<RouteInteractions> {
   @override
   void initState() {
     super.initState();
-    _checkIfLiked();
     _checkIfTicked();
     _checkIfProject();
-  }
-
-  void _checkIfLiked() async {
-    final authProvider = context.read<AuthProvider>();
-    final currentUser = authProvider.currentUser;
-    if (currentUser == null) return;
-
-    final routeProvider = context.read<RouteProvider>();
-
-    final isLiked = await routeProvider.getUserLikeStatus(widget.route.id);
-
-    if (mounted && _isLiked != isLiked) {
-      setState(() {
-        _isLiked = isLiked;
-      });
-    }
   }
 
   // {id: 2, user_id: 1, route_id: 4, top_rope_send: 1, lead_send: 0, top_rope_attempts: 0, lead_attempts: 0, notes: , created_at: 2025-09-10 13:50:52, updated_at: 2025-09-10 13:50:52}
@@ -105,7 +88,6 @@ class _RouteInteractionsState extends State<RouteInteractions> {
   void didUpdateWidget(RouteInteractions oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.route.id != widget.route.id) {
-      _checkIfLiked();
       _checkIfTicked();
       _checkIfProject();
     }
@@ -194,9 +176,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                           ElevatedButton.icon(
                             onPressed: () => _toggleTopRopeSend(),
                             icon: Icon(
-                              _isTopRopeSent()
-                                  ? Icons.check_circle
-                                  : Icons.arrow_upward,
+                              SendBadge.topRopeIcon,
                               color: _isTopRopeSent() ? Colors.green : null,
                               size: 18,
                             ),
@@ -216,9 +196,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                           ElevatedButton.icon(
                             onPressed: () => _toggleLeadSend(),
                             icon: Icon(
-                              _isLeadSent()
-                                  ? Icons.check_circle
-                                  : Icons.vertical_align_top,
+                              SendBadge.leadIcon,
                               color: _isLeadSent() ? Colors.green : null,
                               size: 18,
                             ),
@@ -273,23 +251,9 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          ElevatedButton.icon(
-                            onPressed: () => _toggleLike(),
-                            icon: Icon(
-                              _isLiked ? Icons.favorite : Icons.favorite_border,
-                              color: _isLiked ? Colors.red : null,
-                              size: 18,
-                            ),
-                            label: Text(_isLiked ? l10n.liked : l10n.like),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _isLiked
-                                  ? Colors.red.shade50
-                                  : Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                            ),
+                          RouteSocialActions(
+                            key: ValueKey(widget.route.id),
+                            route: widget.route,
                           ),
                           ElevatedButton.icon(
                             onPressed: (_isLeadSent() && !_isProject)
@@ -374,15 +338,6 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                             icon: const Icon(Icons.sticky_note_2_outlined,
                                 size: 18),
                             label: Text(l10n.note),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                            ),
-                          ),
-                          ElevatedButton.icon(
-                            onPressed: () => _showCommentDialog(),
-                            icon: const Icon(Icons.comment, size: 18),
-                            label: Text(l10n.comment),
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12, vertical: 8),
@@ -478,7 +433,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.arrow_upward,
+                                      const Icon(SendBadge.topRopeIcon,
                                           size: 14, color: Colors.blue),
                                       const SizedBox(width: 2),
                                       Text(
@@ -489,7 +444,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      const Icon(Icons.trending_up,
+                                      const Icon(SendBadge.leadIcon,
                                           size: 14, color: Colors.green),
                                       const SizedBox(width: 2),
                                       Text(
@@ -537,9 +492,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                         Column(
                           children: [
                             Icon(
-                              _isTopRopeSent()
-                                  ? Icons.check_circle
-                                  : Icons.arrow_upward,
+                              SendBadge.topRopeIcon,
                               color: _isTopRopeSent()
                                   ? Colors.green
                                   : Theme.of(context)
@@ -568,9 +521,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
                         Column(
                           children: [
                             Icon(
-                              _isLeadSent()
-                                  ? Icons.check_circle
-                                  : Icons.vertical_align_top,
+                              SendBadge.leadIcon,
                               color: _isLeadSent()
                                   ? Colors.green
                                   : Theme.of(context)
@@ -660,12 +611,106 @@ class _RouteInteractionsState extends State<RouteInteractions> {
     final isTopRopeSent = _isTopRopeSent();
     final canToggleProject = !isLeadSent || _isProject;
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _interactionSection(
+          title: l10n.yourProgress,
+          icon: SendBadge.leadIcon,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _CompactActionButton(
+                  icon: SendBadge.leadIcon,
+                  label: isLeadSent ? l10n.leadSent : l10n.lead,
+                  isSelected: isLeadSent,
+                  onPressed: _toggleLeadSend,
+                ),
+                _CompactActionButton(
+                  icon: SendBadge.topRopeIcon,
+                  label: isTopRopeSent ? l10n.topRopeSent : l10n.topRope,
+                  isSelected: isTopRopeSent,
+                  onPressed: _toggleTopRopeSend,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${l10n.attemptsLabel}: '
+              '${l10n.lead} ${_tickData?.leadAttempts ?? 0} · '
+              '${l10n.topRope} ${_tickData?.topRopeAttempts ?? 0}',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: isLeadSent ? null : _addAttemptOptimized,
+                  icon: const Icon(Icons.add_circle_outline),
+                  label: Text(isLeadSent ? l10n.alreadySent : l10n.addAttempts),
+                ),
+                _CompactActionButton(
+                  icon: _isProject ? Icons.flag : Icons.flag_outlined,
+                  label: _isProject ? l10n.project : l10n.addProject,
+                  isSelected: _isProject,
+                  onPressed: canToggleProject ? _toggleProject : null,
+                ),
+                OutlinedButton.icon(
+                  onPressed: _showNotesDialog,
+                  icon: const Icon(Icons.sticky_note_2_outlined),
+                  label: Text(l10n.note),
+                ),
+              ],
+            ),
+            if ((_tickData?.notes ?? '').isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(_tickData!.notes, style: theme.textTheme.bodyMedium),
+            ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        _interactionSection(
+          title: l10n.feedbackReporting,
+          icon: Icons.feedback_outlined,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _showGradeProposalDialog,
+                  icon: const Icon(Icons.grade_outlined),
+                  label: Text(l10n.suggestGrade),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _showWarningDialog,
+                  icon: const Icon(Icons.warning_amber_outlined),
+                  label: Text(
+                      '${l10n.reportIssue} (${widget.route.warningsCount})'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _interactionSection({
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    final theme = Theme.of(context);
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
       child: Padding(
@@ -675,179 +720,18 @@ class _RouteInteractionsState extends State<RouteInteractions> {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.emoji_events_outlined,
-                  color: theme.colorScheme.primary,
-                ),
+                Icon(icon, color: theme.colorScheme.primary, size: 22),
                 const SizedBox(width: 8),
-                Text(
-                  l10n.yourProgress,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Expanded(
+                    child: Text(title, style: theme.textTheme.titleMedium)),
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _toggleLeadSend,
-                    icon: Icon(
-                      isLeadSent
-                          ? Icons.check_circle
-                          : Icons.vertical_align_top,
-                    ),
-                    label: Text(isLeadSent ? l10n.leadSent : l10n.lead),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isLeadSent ? null : _addAttemptOptimized,
-                    icon: const Icon(Icons.add_circle_outline),
-                    label: Text(
-                      isLeadSent ? l10n.alreadySent : l10n.addAttempts,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _CompactActionButton(
-                  icon: isTopRopeSent ? Icons.check_circle : Icons.arrow_upward,
-                  label: isTopRopeSent ? l10n.topRopeSent : l10n.topRope,
-                  isSelected: isTopRopeSent,
-                  onPressed: _toggleTopRopeSend,
-                ),
-                _CompactActionButton(
-                  icon: _isLiked ? Icons.favorite : Icons.favorite_border,
-                  label: _isLiked ? l10n.liked : l10n.like,
-                  isSelected: _isLiked,
-                  onPressed: _toggleLike,
-                ),
-                _CompactActionButton(
-                  icon: _isProject ? Icons.flag : Icons.flag_outlined,
-                  label: _isProject ? l10n.project : l10n.addProject,
-                  isSelected: _isProject,
-                  onPressed: canToggleProject ? _toggleProject : null,
-                ),
-                PopupMenuButton<_CompactRouteAction>(
-                  tooltip: l10n.interactions,
-                  onSelected: _handleCompactAction,
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: _CompactRouteAction.note,
-                      child: _CompactMenuItem(
-                        icon: Icons.sticky_note_2_outlined,
-                        label: l10n.note,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: _CompactRouteAction.comment,
-                      child: _CompactMenuItem(
-                        icon: Icons.comment_outlined,
-                        label: l10n.comment,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: _CompactRouteAction.grade,
-                      child: _CompactMenuItem(
-                        icon: Icons.grade_outlined,
-                        label: l10n.suggestGrade,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: _CompactRouteAction.report,
-                      child: _CompactMenuItem(
-                        icon: Icons.warning_amber_outlined,
-                        label: l10n.reportIssue,
-                      ),
-                    ),
-                  ],
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Icon(Icons.more_horiz),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Divider(color: theme.colorScheme.outlineVariant),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _ProgressMetric(
-                    icon: Icons.repeat,
-                    value: '${_tickData?.attempts ?? 0}',
-                    label: l10n.attemptsLabel,
-                  ),
-                ),
-                Expanded(
-                  child: _ProgressMetric(
-                    icon:
-                        isTopRopeSent ? Icons.check_circle : Icons.arrow_upward,
-                    value: isTopRopeSent ? '✓' : '—',
-                    label: l10n.topRopeLabel,
-                    isComplete: isTopRopeSent,
-                  ),
-                ),
-                Expanded(
-                  child: _ProgressMetric(
-                    icon: isLeadSent
-                        ? Icons.check_circle
-                        : Icons.vertical_align_top,
-                    value: isLeadSent ? '✓' : '—',
-                    label: l10n.lead,
-                    isComplete: isLeadSent,
-                  ),
-                ),
-              ],
-            ),
-            if ((_tickData?.notes ?? '').isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  _tickData?.notes ?? '',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            ],
+            ...children,
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _handleCompactAction(_CompactRouteAction action) {
-    switch (action) {
-      case _CompactRouteAction.note:
-        return _showNotesDialog();
-      case _CompactRouteAction.comment:
-        return _showCommentDialog();
-      case _CompactRouteAction.grade:
-        return _showGradeProposalDialog();
-      case _CompactRouteAction.report:
-        return _showWarningDialog();
-    }
   }
 
   // Optimized attempt tracking that doesn't reload the entire page
@@ -935,6 +819,7 @@ class _RouteInteractionsState extends State<RouteInteractions> {
           return;
         }
         await _refreshTickData();
+        _checkIfProject();
         if (mounted) {
           showRouteInteractionSuccess(
             context,
@@ -1090,25 +975,6 @@ class _RouteInteractionsState extends State<RouteInteractions> {
     }
   }
 
-  Future<void> _toggleLike() async {
-    final l10n = AppLocalizations.of(context);
-    final routeProvider = context.read<RouteProvider>();
-    final success = await routeProvider.toggleLikeOptimized(widget.route.id);
-
-    if (!mounted) return; // Check if widget is still mounted
-
-    if (success) {
-      _checkIfLiked();
-      showRouteInteractionSuccess(
-        context,
-        _isLiked ? l10n.routeUnliked : l10n.routeLiked,
-      );
-    } else {
-      showRouteInteractionError(
-          context, '${l10n.error}: ${routeProvider.error}');
-    }
-  }
-
   Future<void> _toggleProject() async {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -1179,32 +1045,6 @@ class _RouteInteractionsState extends State<RouteInteractions> {
         notes.isEmpty ? 'Note removed' : 'Note saved',
         backgroundColor: context.semanticColors.successContainer,
       );
-    } else {
-      showRouteInteractionError(
-          context, '${l10n.error}: ${routeProvider.error}');
-    }
-  }
-
-  Future<void> _showCommentDialog() async {
-    final l10n = AppLocalizations.of(context);
-    final comment = await showRouteCommentDialog(context, l10n);
-    if (comment == null || comment.isEmpty) {
-      return;
-    }
-
-    await _addComment(comment);
-  }
-
-  Future<void> _addComment(String content) async {
-    final l10n = AppLocalizations.of(context);
-    final routeProvider = context.read<RouteProvider>();
-    final success =
-        await routeProvider.addCommentOptimized(widget.route.id, content);
-
-    if (!mounted) return; // Check if widget is still mounted
-
-    if (success) {
-      showRouteInteractionSuccess(context, l10n.commentAdded);
     } else {
       showRouteInteractionError(
           context, '${l10n.error}: ${routeProvider.error}');
@@ -1457,13 +1297,6 @@ class _RouteInteractionsState extends State<RouteInteractions> {
   }
 }
 
-enum _CompactRouteAction {
-  note,
-  comment,
-  grade,
-  report,
-}
-
 class _CompactActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1495,65 +1328,6 @@ class _CompactActionButton extends StatelessWidget {
               : Theme.of(context).colorScheme.outlineVariant,
         ),
       ),
-    );
-  }
-}
-
-class _CompactMenuItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _CompactMenuItem({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 20),
-        const SizedBox(width: 12),
-        Text(label),
-      ],
-    );
-  }
-}
-
-class _ProgressMetric extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-  final bool isComplete;
-
-  const _ProgressMetric({
-    required this.icon,
-    required this.value,
-    required this.label,
-    this.isComplete = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isComplete
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
-
-    return Column(
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
-        ),
-      ],
     );
   }
 }

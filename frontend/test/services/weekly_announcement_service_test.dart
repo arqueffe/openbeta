@@ -7,7 +7,7 @@ void main() {
 
   test('shows a new announcement version once', () async {
     SharedPreferences.setMockInitialValues({
-      'weekly_announcement_last_shown_version': 1,
+      'weekly_announcement_last_shown_version': 2,
     });
     final service = WeeklyAnnouncementService();
 

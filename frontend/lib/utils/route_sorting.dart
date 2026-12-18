@@ -3,6 +3,17 @@ import '../models/route_filter_models.dart';
 
 void sortRoutesInPlace(List<Route> routes, SortOption selectedSort) {
   switch (selectedSort) {
+    case SortOption.laneAsc:
+    case SortOption.laneDesc:
+      routes.sort((a, b) {
+        final laneComparison = selectedSort == SortOption.laneAsc
+            ? a.lane.compareTo(b.lane)
+            : b.lane.compareTo(a.lane);
+        if (laneComparison != 0) return laneComparison;
+        final gradeComparison = a.gradeId.compareTo(b.gradeId);
+        return gradeComparison != 0 ? gradeComparison : a.id.compareTo(b.id);
+      });
+      break;
     case SortOption.newest:
       routes.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       break;

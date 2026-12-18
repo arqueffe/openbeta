@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../themes/seasonal_theme.dart';
 
 class EmptyStateDisplay extends StatelessWidget {
   final IconData icon;
@@ -14,12 +15,21 @@ class EmptyStateDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final seasonal = SeasonalTheme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            if (seasonal != null) ...[
+              SizedBox(
+                width: 96,
+                height: 76,
+                child: seasonal.artworkBuilder(context),
+              ),
+              const SizedBox(height: 12),
+            ],
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(

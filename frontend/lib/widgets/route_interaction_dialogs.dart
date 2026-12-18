@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../generated/l10n/app_localizations.dart';
+import 'send_badge.dart';
 
 class RouteWarningInput {
   final String warningType;
@@ -30,7 +31,7 @@ Future<String?> showAttemptTypeDialog(
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop('top_rope'),
-                  icon: const Icon(Icons.arrow_upward),
+                  icon: const Icon(SendBadge.topRopeIcon),
                   label: Text(l10n.topRope),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
@@ -42,7 +43,7 @@ Future<String?> showAttemptTypeDialog(
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop('lead'),
-                  icon: const Icon(Icons.trending_up),
+                  icon: const Icon(SendBadge.leadIcon),
                   label: Text(l10n.lead),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,

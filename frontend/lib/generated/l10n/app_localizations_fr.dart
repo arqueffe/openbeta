@@ -12,6 +12,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appTitle => 'Voies d\'Escalade';
 
   @override
+  String get halloweenTitle => 'Halloween au sommet !';
+
+  @override
+  String get halloweenSubtitle =>
+      'Des citrouilles, des prises et des petits exploits.';
+
+  @override
+  String get winterTitle => 'L\'hiver au sommet !';
+
+  @override
+  String get winterSubtitle =>
+      'Des flocons, un chocolat chaud et de belles croix.';
+
+  @override
   String get navRoutes => 'Voies';
 
   @override
@@ -268,34 +282,35 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get weeklyUpdateAnnouncementLaneDiscs =>
-      'Nous imprimerons bientôt les disques des couloirs. Merci de donner au plus vite un nom aux voies qui n\'en ont pas encore afin qu\'elles puissent y figurer.';
+      'Vos retours font évoluer l\'application ! Cette mise à jour facilite la recherche des voies et le suivi de vos réussites.';
 
   @override
   String get weeklyUpdateFeatureItemLaneBrowsing =>
-      'Le mur s\'ouvre désormais par couloir : sélectionnez-en un, puis balayez pour parcourir les couloirs voisins et leurs voies.';
+      'Triez les voies par numéro de ligne et sélectionnez plusieurs lignes ou ouvreurs dans des listes repliables.';
 
   @override
   String get weeklyUpdateFeatureItemLanePhotos =>
-      'Tirez vers le bas pour afficher la photo d\'un couloir en plein écran, puis balayez pour voir les photos voisines.';
+      'Retrouvez la couleur des prises directement sur la cotation. Les réussites en tête et en moulinette ont leurs propres filtres et des symboles cohérents dans toute l\'application.';
 
   @override
   String get weeklyUpdateFeatureItemRouteDetails =>
-      'La page d\'une voie a été repensée avec des informations plus claires et un accès simplifié aux enchaînements, projets, mentions J\'aime et commentaires.';
+      'Sous le nom de chaque voie, les boutons cœur et commentaire affichent leurs compteurs et permettent d\'aimer la voie ou de laisser un message. Le suivi des tentatives et des réussites reste dans une section séparée.';
 
   @override
   String get weeklyUpdateFeatureItemPasswordReset =>
-      'Vous pouvez désormais réinitialiser un mot de passe oublié directement depuis l\'écran de connexion.';
+      'Dans votre profil, choisissez « Ouverture actuelle » pour exclure les voies masquées des statistiques et des listes. Retrouvez votre historique avec « Toutes les ouvertures » et consultez vos performances en tête et en moulinette dans une présentation plus claire.';
 
   @override
   String get weeklyUpdateFixesItemLanePerformance =>
-      'Les changements de couloir et les interactions avec le mur sont maintenant plus rapides et plus fluides.';
+      'Les cotations restent lisibles sur les couleurs de prises claires comme foncées, et les filtres s\'adaptent mieux aux petits écrans.';
 
   @override
   String get weeklyUpdateFixesItemRouteRestoration =>
-      'Votre position est désormais restaurée plus fidèlement lorsque vous revenez d\'une voie ou d\'une photo de couloir.';
+      'La cotation la plus difficile de vos performances correspond désormais à une voie réussie, et non à une voie seulement essayée.';
 
   @override
-  String get weeklyUpdateFooterNote => 'Merci de grimper avec nous!';
+  String get weeklyUpdateFooterNote =>
+      'Merci pour vos retours et bonne grimpe !';
 
   @override
   String get account => 'Compte';
@@ -638,10 +653,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addProject => 'Ajouter aux Projets';
 
   @override
-  String get topRopeSent => 'Moulinette Enchaînée';
+  String get topRopeSent => 'Réussie en moulinette';
 
   @override
-  String get leadSent => 'Tête Enchaînée';
+  String get leadSent => 'Réussie en tête';
 
   @override
   String get suggestGrade => 'Suggérer une Cotation';
@@ -984,7 +999,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String get allRouteSetters => 'Tous les ouvreurs';
 
   @override
-  String get tickedRoutes => 'Voies cochées';
+  String get tickedRoutes => 'Voies réussies en tête';
+
+  @override
+  String get topRopeRoutes => 'Voies réussies en moulinette';
+
+  @override
+  String get currentOpening => 'Ouverture actuelle';
+
+  @override
+  String get allOpenings => 'Toutes les ouvertures';
+
+  @override
+  String get routeScope => 'Voies';
+
+  @override
+  String get timeFilter => 'Période';
+
+  @override
+  String get community => 'Échanges';
+
+  @override
+  String get currentOpeningDescription =>
+      'Uniquement les voies actuellement visibles dans la salle. Les voies masquées sont exclues.';
+
+  @override
+  String get successfulRoutes => 'Voies réussies';
+
+  @override
+  String get leadAttemptedRoutes => 'Voies essayées en tête';
+
+  @override
+  String get laneAscending => 'Numéro de ligne (croissant)';
+
+  @override
+  String get laneDescending => 'Numéro de ligne (décroissant)';
 
   @override
   String get likedRoutes => 'Voies aimées';
@@ -1026,10 +1075,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get leastComments => 'Moins commentées';
 
   @override
-  String get mostTicks => 'Plus cochées';
+  String get mostTicks => 'Le plus de réussites';
 
   @override
-  String get leastTicks => 'Moins cochées';
+  String get leastTicks => 'Le moins de réussites';
 
   @override
   String get filterStateAll => 'Toutes';

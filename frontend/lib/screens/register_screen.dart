@@ -181,7 +181,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 // Logo
                 Image.asset(
-                  'assets/logo/logo_black.png',
+                  Theme.of(context).brightness == Brightness.dark
+                      ? 'assets/logo/logo_white.png'
+                      : 'assets/logo/logo_black.png',
                   height: 100,
                 ),
                 const SizedBox(height: 32),

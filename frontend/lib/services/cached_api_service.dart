@@ -542,6 +542,7 @@ class CachedApiService {
     final response = await post('/routes/$routeId/send', body,
         invalidatePatterns: [
           '/user/ticks',
+          '/user/projects',
           '/user/stats',
           '/routes/$routeId',
           '/routes'
@@ -584,7 +585,7 @@ class CachedApiService {
     final body = {'content': content};
 
     final response = await post('/routes/$routeId/comments', body,
-        invalidatePatterns: ['/routes/$routeId']);
+        invalidatePatterns: ['/routes']);
     _ensureSuccess(response, 'Failed to add comment');
   }
 
@@ -597,7 +598,7 @@ class CachedApiService {
     };
 
     final response = await post('/routes/$routeId/grade-proposals', body,
-        invalidatePatterns: ['/routes/$routeId']);
+        invalidatePatterns: ['/routes']);
     _ensureSuccess(response, 'Failed to propose grade');
   }
 
@@ -623,7 +624,7 @@ class CachedApiService {
     };
 
     final response = await post('/routes/$routeId/warnings', body,
-        invalidatePatterns: ['/routes/$routeId']);
+        invalidatePatterns: ['/routes']);
     _ensureSuccess(response, 'Failed to add warning');
   }
 

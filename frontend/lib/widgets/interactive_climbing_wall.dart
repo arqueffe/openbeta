@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/climbing_wall_models.dart';
 import '../providers/route_provider.dart';
 import '../services/climbing_wall_service.dart';
+import '../themes/seasonal_theme.dart';
 
 class InteractiveClimbingWall extends StatefulWidget {
   final ValueChanged<int>? onLaneSelected;
@@ -195,10 +196,20 @@ class _InteractiveClimbingWallState extends State<InteractiveClimbingWall> {
       return wall;
     }
 
+    final seasonal = SeasonalTheme.of(context);
+    final wallDecoration = seasonal?.wallDecorationBuilder;
+
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       clipBehavior: Clip.antiAlias,
-      child: wall,
+      child: wallDecoration == null
+          ? wall
+          : Stack(
+              children: [
+                wall,
+                Positioned.fill(child: wallDecoration(context)),
+              ],
+            ),
     );
   }
 

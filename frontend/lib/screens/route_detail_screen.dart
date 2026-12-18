@@ -6,11 +6,12 @@ import 'package:provider/provider.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../models/route_models.dart' as models;
 import '../providers/route_provider.dart';
-import '../utils/color_utils.dart';
+import '../themes/seasonal_theme.dart';
 import '../widgets/grade_chip.dart';
 import '../widgets/route_detail/name_proposal_section.dart';
 import '../widgets/route_detail/route_detail_activity_sections.dart';
 import '../widgets/route_interactions.dart';
+import '../widgets/route_social_actions.dart';
 
 class RouteDetailScreen extends StatefulWidget {
   final int routeId;
@@ -489,103 +490,113 @@ class _RouteSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final seasonal = SeasonalTheme.of(context);
+    final palette = seasonal?.paletteFor(theme.brightness);
+    final cornerBuilder = seasonal?.cardCornerBuilder;
     final description = route.description?.trim();
 
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: theme.colorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+      color: palette?.cardColor ?? theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                GradeChip(
-                  grade: route.gradeName ?? '-',
-                  gradeColorHex: route.gradeColor,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  fontSize: 16,
-                ),
-                const Spacer(),
-                if (route.colorHex != null)
-                  Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: ColorUtils.parseHexColor(route.colorHex!),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: theme.colorScheme.outline),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              route.displayName(unnamedFallback: l10n.unnamed),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _RouteMetadata(
-                  icon: Icons.location_on_outlined,
-                  label: route.wallSection,
-                ),
-                _RouteMetadata(
-                  icon: Icons.format_list_numbered,
-                  label: l10n.laneLabel(route.lane),
-                ),
-                _RouteMetadata(
-                  icon: Icons.person_outline,
-                  label: l10n.setBy(route.routeSetter),
-                ),
-              ],
-            ),
-            if (description != null && description.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Divider(color: theme.colorScheme.outlineVariant),
-              const SizedBox(height: 14),
-              Text(description, style: theme.textTheme.bodyLarge),
-            ],
-            const SizedBox(height: 18),
-            Divider(color: theme.colorScheme.outlineVariant),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 20,
-              runSpacing: 10,
-              children: [
-                _RouteStat(
-                  icon: Icons.favorite_border,
-                  label: '${route.likesCount}',
-                ),
-                _RouteStat(
-                  icon: Icons.check_circle_outline,
-                  label: '${route.ticksCount}',
-                ),
-                _RouteStat(
-                  icon: Icons.chat_bubble_outline,
-                  label: '${route.commentsCount}',
-                ),
-                if (route.warningsCount > 0)
-                  _RouteStat(
-                    icon: Icons.warning_amber_outlined,
-                    label: '${route.warningsCount}',
-                    color: theme.colorScheme.error,
-                  ),
-              ],
-            ),
-          ],
+        side: BorderSide(
+          color: palette?.cardBorder ?? theme.colorScheme.outlineVariant,
+          width: palette != null ? 1.5 : 1.0,
         ),
+      ),
+      child: Stack(
+        children: [
+          if (cornerBuilder != null)
+            Positioned(
+              top: 6,
+              right: 8,
+              child: cornerBuilder(context, route.id),
+            ),
+          if (cornerBuilder != null)
+            Positioned(
+              bottom: 4,
+              right: 8,
+              child: cornerBuilder(context, route.id + 1),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    GradeChip(
+                      grade: route.gradeName ?? '-',
+                      gradeColorHex: route.colorHex,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      fontSize: 16,
+                    ),
+                    const Spacer(),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  route.displayName(unnamedFallback: l10n.unnamed),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                RouteSocialActions(key: ValueKey(route.id), route: route),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _RouteMetadata(
+                      icon: Icons.location_on_outlined,
+                      label: route.wallSection,
+                    ),
+                    _RouteMetadata(
+                      icon: Icons.format_list_numbered,
+                      label: l10n.laneLabel(route.lane),
+                    ),
+                    _RouteMetadata(
+                      icon: Icons.person_outline,
+                      label: l10n.setBy(route.routeSetter),
+                    ),
+                  ],
+                ),
+                if (description != null && description.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Divider(color: theme.colorScheme.outlineVariant),
+                  const SizedBox(height: 14),
+                  Text(description, style: theme.textTheme.bodyLarge),
+                ],
+                const SizedBox(height: 18),
+                Divider(color: theme.colorScheme.outlineVariant),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 20,
+                  runSpacing: 10,
+                  children: [
+                    _RouteStat(
+                      icon: Icons.check_circle_outline,
+                      label: '${route.ticksCount}',
+                    ),
+                    if (route.warningsCount > 0)
+                      _RouteStat(
+                        icon: Icons.warning_amber_outlined,
+                        label: '${route.warningsCount}',
+                        color: theme.colorScheme.error,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

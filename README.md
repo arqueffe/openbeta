@@ -102,6 +102,51 @@ Before using it, this Linux user must have:
 The script never prints credentials or stores them in the repository. It
 overwrites uploaded files but does not delete stale remote files.
 
+### Seasonal app appearance
+
+In WordPress, open **Climbing Gym → App appearance**. Test (`/climb_test/`)
+and production (`/climb/`) have independent selectors. Choose **Halloween**,
+**Winter** or **Off (standard appearance)** and save. The secret arcade game
+follows the selected theme. In Winter it becomes a gift climb with a
+leaderboard (`includes/class-crux-arcade.php`); test and production scores are
+kept apart, and the table is created on first use. On first installation Halloween
+is enabled on test only; production stays off. Saved settings are never
+re-enabled automatically.
+
+The public, read-only `/wp-json/crux/v1/app-appearance?environment=test`
+endpoint exposes only the selected theme ID, not general gym settings. Open
+apps refresh it every two minutes while visible and when returning to the
+foreground. Appearance is not saved in the browser, so switching it off does
+not leave a stale seasonal preference. The user's light/dark preference stays
+independent. Network errors are logged and leave the standard app usable.
+
+To add another event (such as Christmas), register a `SeasonalTheme` in
+`frontend/lib/themes/seasonal_theme.dart` with its light/dark `SeasonalPalette`,
+localized banner text, and optional decoration builders (`artworkBuilder`,
+`ambientOverlayBuilder`, `appBarDecorationBuilder`, `wallDecorationBuilder`,
+`cardCornerBuilder`), then add its ID/label to `Crux_App_Appearance::themes()`.
+All app bars, bottom navigation, cards, climbing wall overlays, and full-screen
+ambient animations automatically adapt to the active theme. No changes to
+routes, filters, or user preferences are needed. Deploy the new theme before
+selecting it in WordPress; older clients ignore unsupported theme IDs.
+
+Backend checks (PHP CLI) are available with:
+
+```bash
+php backend/tests/app_appearance_test.php
+```
+
+The leaderboard check runs inside the local WordPress stack, from `backend/`:
+
+```bash
+docker compose run --rm -v "$PWD/tests:/tmp/tests:ro" wpcli \
+  eval-file /tmp/tests/arcade_integration_test.php
+```
+
+The backend is shared by test and production. Deploy only the appearance
+class and its registration in `includes/class-crux.php` for this feature,
+without replacing unrelated live plugin files.
+
 ### Automated Deployment
 
 GitHub Actions runs Flutter analysis/tests/builds and PHP syntax checks on pull

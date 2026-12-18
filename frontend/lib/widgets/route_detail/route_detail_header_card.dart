@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../../models/route_models.dart' as models;
 import '../../providers/route_provider.dart';
-import '../../utils/color_utils.dart';
 import '../../utils/grade_utils.dart';
 import '../grade_chip.dart';
 
@@ -103,26 +102,11 @@ class RouteHeaderCard extends StatelessWidget {
                             builder: (context, routeProvider, child) {
                               return GradeChip(
                                 grade: route.gradeName ?? '-',
-                                gradeColorHex: route.gradeColor,
+                                gradeColorHex: route.colorHex,
                                 icon: _buildGradeTrendIcon(routeProvider),
                               );
                             },
                           ),
-                          if (route.colorHex != null)
-                            Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: ColorUtils.parseHexColor(
-                                  route.colorHex ?? '#808080',
-                                ),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.grey.shade300,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                       const SizedBox(height: 16),

@@ -38,7 +38,7 @@ class GradeStatisticsChart extends StatelessWidget {
           spacing: 16,
           runSpacing: 8,
           children: [
-            _buildLegendItem(context, l10n.lead, Colors.blue),
+            _buildLegendItem(context, l10n.leadAttemptedRoutes, Colors.blue),
             _buildLegendItem(context, l10n.flashed, Colors.orange),
             _buildLegendItem(context, l10n.flashRate, Colors.green),
           ],
@@ -110,9 +110,11 @@ class GradeStatisticsChart extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12),
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
       ],
     );
@@ -153,7 +155,7 @@ class GradeStatisticsChart extends StatelessWidget {
                 child: Text(
                   stat.flashRate == null
                       ? '-'
-                      : stat.flashRate!.toStringAsFixed(2),
+                      : '${(100 * stat.flashRate!).toStringAsFixed(0)}%',
                   style: const TextStyle(
                     fontSize: 8,
                     fontWeight: FontWeight.bold,
@@ -236,57 +238,46 @@ class GradeStatisticsChart extends StatelessWidget {
 
   Widget _buildSummaryTable(BuildContext context, AppLocalizations l10n,
       RouteProvider routeProvider) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.detailedStatistics,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columnSpacing: 16,
-                columns: [
-                  DataColumn(label: Text(l10n.grade)),
-                  DataColumn(label: Text(l10n.lead)),
-                  DataColumn(label: Text(l10n.flashes)),
-                  DataColumn(label: Text(l10n.leadAverageAttempts)),
-                  DataColumn(label: Text(l10n.flashRate)),
-                ],
-                rows: gradeStats
-                    .map((stat) => DataRow(
-                          cells: [
-                            DataCell(
-                              GradeChip(
-                                grade: stat.grade,
-                                gradeColorHex:
-                                    routeProvider.getGradeColor(stat.grade),
-                              ),
-                            ),
-                            DataCell(Text('${stat.leadAttemptedRoutes}')),
-                            DataCell(Text('${stat.flashCount}')),
-                            DataCell(
-                                Text(stat.averageAttempts.toStringAsFixed(1))),
-                            DataCell(Text(
-                              stat.flashRate == null
-                                  ? '-'
-                                  : stat.flashRate!.toStringAsFixed(2),
-                            )),
-                          ],
-                        ))
-                    .toList(),
-              ),
-            ),
-          ],
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(l10n.detailedStatistics,
+          style: Theme.of(context).textTheme.titleMedium),
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            columnSpacing: 16,
+            columns: [
+              DataColumn(label: Text(l10n.grade)),
+              DataColumn(label: Text(l10n.leadAttemptedRoutes)),
+              DataColumn(label: Text(l10n.flashes)),
+              DataColumn(label: Text(l10n.leadAverageAttempts)),
+              DataColumn(label: Text(l10n.flashRate)),
+            ],
+            rows: gradeStats
+                .map((stat) => DataRow(
+                      cells: [
+                        DataCell(
+                          GradeChip(
+                            grade: stat.grade,
+                            gradeColorHex:
+                                routeProvider.getGradeColor(stat.grade),
+                          ),
+                        ),
+                        DataCell(Text('${stat.leadAttemptedRoutes}')),
+                        DataCell(Text('${stat.flashCount}')),
+                        DataCell(Text(stat.averageAttempts.toStringAsFixed(1))),
+                        DataCell(Text(
+                          stat.flashRate == null
+                              ? '-'
+                              : '${(100 * stat.flashRate!).toStringAsFixed(0)}%',
+                        )),
+                      ],
+                    ))
+                .toList(),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -300,7 +291,8 @@ class GradeStatisticsChart extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildDetailRow(l10n.lead, '${stat.leadAttemptedRoutes}'),
+            _buildDetailRow(
+                l10n.leadAttemptedRoutes, '${stat.leadAttemptedRoutes}'),
             _buildDetailRow(l10n.totalAttemptsColon,
                 '${stat.leadAttempts + stat.topRopeAttempts}'),
             _buildDetailRow(l10n.flashes, '${stat.flashCount}'),
@@ -308,7 +300,9 @@ class GradeStatisticsChart extends StatelessWidget {
                 stat.averageAttempts.toStringAsFixed(1)),
             _buildDetailRow(
               l10n.flashRate,
-              stat.flashRate == null ? '-' : stat.flashRate!.toStringAsFixed(2),
+              stat.flashRate == null
+                  ? '-'
+                  : '${(100 * stat.flashRate!).toStringAsFixed(0)}%',
             ),
           ],
         ),
