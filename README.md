@@ -143,6 +143,9 @@ docker compose run --rm -v "$PWD/tests:/tmp/tests:ro" wpcli \
   eval-file /tmp/tests/arcade_integration_test.php
 ```
 
+`backend/tests/auth_http_test.py` checks over HTTP that forged or expired sign-ins
+are refused; its header explains how to run it.
+
 The backend is shared by test and production. Deploy only the appearance
 class and its registration in `includes/class-crux.php` for this feature,
 without replacing unrelated live plugin files.

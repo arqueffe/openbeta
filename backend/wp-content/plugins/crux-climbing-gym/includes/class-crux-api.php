@@ -390,48 +390,14 @@ class Crux_API
     }
 
     /**
-     * Validate WordPress logged-in cookie manually
+     * Get the user from the WordPress logged-in cookie.
+     *
+     * WordPress checks the signature, expiry and session. Never read the user
+     * from the cookie without it: the contents are chosen by the client.
      */
     private function determine_user_from_cookie()
     {
-        if (!isset($_COOKIE)) {
-            return false;
-        }
-
-        // Find the WordPress logged-in cookie
-        foreach ($_COOKIE as $name => $value) {
-            if (strpos($name, 'wordpress_logged_in_') === 0) {
-                // Parse the cookie value - format: username|expiration|token|hmac
-                $cookie_elements = explode('|', urldecode($value));
-                if (count($cookie_elements) >= 4) {
-                    $username = $cookie_elements[0];
-                    $expiration = (int)$cookie_elements[1];
-                    $token = $cookie_elements[2];
-                    $hmac = $cookie_elements[3];
-
-                    // Check if cookie hasn't expired
-                    if ($expiration > time()) {
-                        // Get the user by username
-                        $user = get_user_by('login', $username);
-                        if ($user) {
-                            // Validate the token against user sessions
-                            $sessions = get_user_meta($user->ID, 'session_tokens', true);
-                            if (is_array($sessions) && isset($sessions[$token])) {
-                                // Session token is valid
-                                return $user->ID;
-                            }
-
-                            // If session validation fails but user exists and cookie hasn't expired,
-                            // we'll trust it for now (WordPress sessions can be complex)
-                            return $user->ID;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return false;
+        return wp_validate_auth_cookie('', 'logged_in');
     }
 
     /**
@@ -454,30 +420,15 @@ class Crux_API
             return false;
         }
 
-        // Parse the cookie: wordpress_logged_in_hash=username|expiration|token|hmac
-        if (strpos($wp_cookie_header, 'wordpress_logged_in_') === 0) {
-            $parts = explode('=', $wp_cookie_header, 2);
-            if (count($parts) === 2) {
-                $cookie_value = urldecode($parts[1]);
-                $value_parts = explode('|', $cookie_value);
-
-                if (count($value_parts) >= 2) {
-                    $username = $value_parts[0];
-                    $expiration = (int)$value_parts[1];
-
-                    // Check if cookie hasn't expired
-                    if ($expiration > time()) {
-                        // Get the user by username
-                        $user = get_user_by('login', $username);
-                        if ($user) {
-                            return $user->ID;
-                        }
-                    }
-                }
-            }
+        // Format: wordpress_logged_in_hash=username|expiration|token|hmac
+        $parts = explode('=', $wp_cookie_header, 2);
+        if (count($parts) !== 2 || strpos($parts[0], 'wordpress_logged_in_') !== 0) {
+            return false;
         }
 
-        return false;
+        $cookie = urldecode($parts[1]);
+        // An empty value would make WordPress read the request cookie instead.
+        return $cookie === '' ? false : wp_validate_auth_cookie($cookie, 'logged_in');
     }
 
     private function _get_current_user($request = null)
@@ -514,6 +465,9 @@ class Crux_API
     public function get_current_user($request)
     {
         $current_user = $this->_get_current_user($request);
+        if (is_wp_error($current_user)) {
+            return $current_user;
+        }
 
         // Ensure user has a role assigned (auto-assign member role if none)
         $this->ensure_user_has_role($current_user->ID);
